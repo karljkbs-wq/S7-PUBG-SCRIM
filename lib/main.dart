@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
-
+body: tab == 3 ? const AdminScreen() : pages[tab],
+body: tab == 3 ? const AdminScreen() : pages[tab],
+import 'admin/admin_screen.dart';import 'package:flutter/material.dart';
+import 'admin/admin_screen.dart';
 void main() => runApp(const S7App());
 
 const purple = Color(0xFF9B5CFF);
-const bg = Color(0xFF0B0714);
-const panel = Color(0xFF1B1230);
+const bg = Co
 
 class S7App extends StatefulWidget {
   const S7App({super.key});
@@ -61,6 +62,11 @@ class _S7AppState extends State<S7App> {
                 label: t('البطولات', 'Tournaments')),
               NavigationDestination(icon: const Icon(Icons.person_outline),
                 label: t('حسابي', 'Profile')),
+NavigationDestination(
+  icon: const Icon(Icons.admin_panel_settings),
+  label: t('الأدمن', 'Admin'),
+),0
+
             ],
           ),
         ),
