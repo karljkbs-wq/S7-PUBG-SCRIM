@@ -3,7 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'admin/admin_screen.dart';
 
 const url = 'https://bxbmjepfqwxvibwyieyw.supabase.co';
-const key = 'sb_publishable_mbZYLyYsM1JQBeXSmxpPxg_JFJQYuJf';
+const key = 'sb_publishable_mbZYLyYsM1JQBeXSmxpPxg_JGQUYuJf';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
