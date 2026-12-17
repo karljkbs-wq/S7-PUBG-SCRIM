@@ -105,14 +105,14 @@ class _S7AppState extends State<S7App> {
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'S7 PUBG SCRIM',
+      title: 'S7 SCRIM M7MD',
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: bg,
         colorScheme: const ColorScheme.dark(primary: purple),
       ),
       home: Scaffold(
         appBar: AppBar(
-          title: const Text('S7 PUBG SCRIM'),
+          title: const Text('S7 SCRIM M7MD'),
           backgroundColor: panel,
           actions: [
             IconButton(
