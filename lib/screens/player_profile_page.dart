@@ -81,7 +81,7 @@ class _PlayerProfilePageState extends State<PlayerProfilePage> {
     if (loading) return const Center(child:CircularProgressIndicator());
     if (client.auth.currentUser==null) return Center(child:Text(error));
     return ListView(padding:const EdgeInsets.all(18),children:[
-      const Icon(Icons.account_circle,size:78,color:Color(0xFF9B5CFF)),
+      Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF43206F),Color(0xFF171126)]),borderRadius:BorderRadius.circular(22),border:Border.all(color:const Color(0xFF6B459A))),child:const Column(children:[Icon(Icons.account_circle,size:72,color:Color(0xFFFFC928)),Text('S7 PLAYER CARD',style:TextStyle(letterSpacing:2,fontWeight:FontWeight.w900,color:Colors.white70)),SizedBox(height:5),Text('ملف اللاعب الاحترافي',style:TextStyle(fontSize:20,fontWeight:FontWeight.w900))])),
       const Center(child:Text('ملف اللاعب الاحترافي',style:TextStyle(fontSize:21,fontWeight:FontWeight.bold))),
       const SizedBox(height:18),
       TextField(controller:name,decoration:const InputDecoration(labelText:'اسم اللاعب')),
