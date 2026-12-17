@@ -18,6 +18,14 @@ jobs:
       - name: Create Android project
         run: flutter create . --platforms=android
 
+      - name: Verify Flutter source files
+        run: |
+          test -f lib/main.dart
+          test -f lib/screens/tournaments_page.dart
+          test -f lib/screens/leaderboard_page.dart
+          test -f lib/admin/admin_screen.dart
+          find lib -maxdepth 3 -type f -print
+
       - name: Install dependencies
         run: flutter pub get
 
