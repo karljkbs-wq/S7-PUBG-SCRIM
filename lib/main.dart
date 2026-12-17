@@ -1,12 +1,13 @@
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'admin/admin_screen.dart';
 import 'admin/admin_login_screen.dart';
+
 const supabaseUrl = 'https://bxbmjepfqwxvibwyieyw.supabase.co';
 
-// ضع Publishable Key هنا لاحقاً من إعدادات Supabase.
-// لا تضع service_role أو secret key داخل التطبيق.
-const supabaseKey = 'sb_publishable_mbZYLyYsM1JQBeXSmxpPxg_JGQUYuJf';
+// احتفظ بمفتاح Publishable الأصلي الذي وضعته سابقاً.
+const supabaseKey = 'ضع_مفتاح_Publishable_الأصلي_هنا';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,17 +34,75 @@ class S7App extends StatefulWidget {
 class _S7AppState extends State<S7App> {
   int tab = 0;
   bool isArabic = true;
+  bool isAdmin = false;
 
   String t(String ar, String en) => isArabic ? ar : en;
 
-  late final List<Widget> pages = [
-    Center(child: Text(t('الرئيسية', 'Home'))),
-    Center(child: Text(t('البطولات', 'Tournaments'))),
-    Center(child: Text(t('الملف الشخصي', 'Profile'))),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    checkAdmin();
+  }
+
+  Future<void> checkAdmin() async {
+    try {
+      final user = Supabase.instance.client.auth.currentUser;
+
+      if (user == null) return;
+
+      final result = await Supabase.instance.client
+          .from('admins')
+          .select('user_id')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+      if (!mounted) return;
+
+      setState(() {
+        isAdmin = result != null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => isAdmin = false);
+    }
+  }
+
+  Future<void> openAdminLogin() async {
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const AdminLoginScreen(),
+      ),
+    );
+
+    if (result == true) {
+      await checkAdmin();
+
+      if (mounted && isAdmin) {
+        setState(() => tab = 3);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final pages = [
+      Center(child: Text(t('الرئيسية', 'Home'))),
+      Center(child: Text(t('البطولات', 'Tournaments'))),
+      Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(t('الملف الشخصي', 'Profile')),
+          const SizedBox(height: 20),
+          ElevatedButton.icon(
+            onPressed: openAdminLogin,
+            icon: const Icon(Icons.admin_panel_settings),
+            label: Text(t('دخول الإدارة', 'Admin Login')),
+          ),
+        ],
+      ),
+    ];
+
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'S7 PUBG SCRIM',
@@ -64,9 +123,9 @@ class _S7AppState extends State<S7App> {
             ),
           ],
         ),
-        body: tab == 3
+        body: tab == 3 && isAdmin
             ? const AdminScreen()
-            : pages[tab],
+            : pages[tab == 3 ? 2 : tab],
         bottomNavigationBar: NavigationBar(
           selectedIndex: tab,
           onDestinationSelected: (index) {
@@ -85,10 +144,11 @@ class _S7AppState extends State<S7App> {
               icon: const Icon(Icons.person),
               label: t('حسابي', 'Profile'),
             ),
-            NavigationDestination(
-              icon: const Icon(Icons.admin_panel_settings),
-              label: t('الأدمن', 'Admin'),
-            ),
+            if (isAdmin)
+              NavigationDestination(
+                icon: const Icon(Icons.admin_panel_settings),
+                label: t('الأدمن', 'Admin'),
+              ),
           ],
         ),
       ),
