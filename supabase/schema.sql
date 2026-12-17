@@ -6,6 +6,20 @@ create table if not exists public.admins (
   user_id uuid primary key references auth.users(id) on delete cascade,
   created_at timestamptz not null default now()
 );
+
+-- Compatibility for older admins tables that had a UUID id column without a default.
+-- This prevents inserts of an admin user from failing with a NULL id.
+do $
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'admins'
+      and column_name = 'id' and udt_name = 'uuid'
+  ) then
+    execute 'alter table public.admins alter column id set default gen_random_uuid()';
+  end if;
+end;
+$;
 create table if not exists public.profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
   player_name text not null default '',
