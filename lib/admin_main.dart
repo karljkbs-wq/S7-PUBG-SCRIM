@@ -62,7 +62,7 @@ class _AdminGateState extends State<AdminGate> {
         await Supabase.instance.client.auth.signOut();
         if (mounted) setState(() {
           allowed = false;
-          error = 'حساب Discord هذا غير مخوّل كأدمن.';
+          error = 'حساب Google هذا غير مخوّل كأدمن.';
         });
       }
     } catch (_) {
@@ -70,17 +70,17 @@ class _AdminGateState extends State<AdminGate> {
     }
   }
 
-  Future<void> loginWithDiscord() async {
+  Future<void> loginWithGoogle() async {
     setState(() { busy = true; error = ''; });
     try {
       await Supabase.instance.client.auth.signInWithOAuth(
-        OAuthProvider.discord,
+        OAuthProvider.google,
         redirectTo: 'com.s7scrim.m7md://login-callback/',
       );
     } on AuthException catch (_) {
-      if (mounted) setState(() => error = 'تعذر بدء تسجيل الدخول عبر Discord.');
+      if (mounted) setState(() => error = 'تعذر بدء تسجيل الدخول عبر Google.');
     } catch (_) {
-      if (mounted) setState(() => error = 'حدث خطأ أثناء فتح Discord.');
+      if (mounted) setState(() => error = 'حدث خطأ أثناء فتح Google.');
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -223,9 +223,9 @@ class _AdminGateState extends State<AdminGate> {
                 SizedBox(
                   height: 48,
                   child: OutlinedButton.icon(
-                    onPressed: busy ? null : loginWithDiscord,
+                    onPressed: busy ? null : loginWithGoogle,
                     icon: const Icon(Icons.login),
-                    label: const Text('تسجيل الدخول بواسطة Discord'),
+                    label: const Text('تسجيل الدخول بواسطة Google'),
                   ),
                 ),
                 const SizedBox(height: 12),
