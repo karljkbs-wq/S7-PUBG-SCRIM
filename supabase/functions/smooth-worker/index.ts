@@ -21,14 +21,26 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const { username, password } = await req.json();
+    const body = await req.json();
+    const username = body?.username;
+    const password = body?.password;
+
     const expectedUsername = Deno.env.get("ADMIN_USERNAME");
     const expectedPassword = Deno.env.get("ADMIN_PASSWORD");
     const adminEmail = Deno.env.get("ADMIN_EMAIL");
+    // Separate secret: the password used only for the underlying Supabase Auth account.
+    const authPassword = Deno.env.get("ADMIN_AUTH_PASSWORD");
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
 
-    if (!expectedUsername || !expectedPassword || !adminEmail || !supabaseUrl || !anonKey) {
+    if (
+      !expectedUsername ||
+      !expectedPassword ||
+      !adminEmail ||
+      !authPassword ||
+      !supabaseUrl ||
+      !anonKey
+    ) {
       console.error("Missing required function secrets or Supabase environment variables.");
       return json(500, { error: "إعدادات تسجيل دخول الأدمن غير مكتملة." });
     }
@@ -47,12 +59,12 @@ Deno.serve(async (req: Request) => {
     });
     const { data, error } = await supabase.auth.signInWithPassword({
       email: adminEmail,
-      password,
+      password: authPassword,
     });
 
     if (error || !data.session) {
       console.error("Admin Supabase Auth sign-in failed.");
-      return json(401, { error: "تعذر تسجيل الدخول. تحقق من إعداد حساب الأدمن." });
+      return json(401, { error: "تعذر إنشاء جلسة الأدمن. تحقق من إعداد حساب الأدمن." });
     }
 
     return json(200, {
