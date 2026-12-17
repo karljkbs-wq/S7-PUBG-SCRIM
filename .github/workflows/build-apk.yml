@@ -1,5 +1,9 @@
 name: Build S7 PUBG SCRIM APK
 
+concurrency:
+  group: s7-pubg-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
