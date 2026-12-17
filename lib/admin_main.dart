@@ -4,8 +4,6 @@ import 'admin/admin_screen.dart';
 
 const url = 'https://bxbmjepfqwxvibwyieyw.supabase.co';
 const key = 'sb_publishable_a8TFElTgNZkSG2mIHVS4eA_WT4Li4mN';
-const adminUsername = 'fc33f';
-const adminEmail = 'karl.jkbs@gmail.com';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -64,16 +62,16 @@ class _AdminGateState extends State<AdminGate> {
     try {
       final valid = await _isCurrentUserAdmin();
       if (mounted) setState(() => allowed = valid);
-    } catch (e) {
-      if (mounted) setState(() => error = 'تعذر التحقق من صلاحية الأدمن: $e');
+    } catch (_) {
+      if (mounted) setState(() => error = 'تعذر التحقق من صلاحية الأدمن.');
     } finally {
       if (mounted) setState(() => checkingSession = false);
     }
   }
 
   Future<void> login() async {
-    if (username.text.trim() != adminUsername || password.text.isEmpty) {
-      setState(() => error = 'اسم المستخدم أو كلمة المرور غير صحيحة.');
+    if (username.text.trim().isEmpty || password.text.isEmpty) {
+      setState(() => error = 'أدخل اسم المستخدم وكلمة المرور.');
       return;
     }
     setState(() {
@@ -81,22 +79,47 @@ class _AdminGateState extends State<AdminGate> {
       error = '';
     });
     try {
-      await Supabase.instance.client.auth.signInWithPassword(
-        email: adminEmail,
-        password: password.text,
+      final response = await Supabase.instance.client.functions.invoke(
+        'smooth-worker',
+        body: {
+          'username': username.text.trim(),
+          'password': password.text,
+        },
       );
+
+      final data = response.data;
+      if (response.status < 200 ||
+          response.status >= 300 ||
+          data is! Map ||
+          data['refresh_token'] is! String) {
+        final message = data is Map && data['error'] is String
+            ? data['error'] as String
+            : 'تعذر تسجيل الدخول.';
+        throw Exception(message);
+      }
+
+      await Supabase.instance.client.auth.setSession(
+        data['refresh_token'] as String,
+      );
+
       final valid = await _isCurrentUserAdmin();
       if (!valid) {
         await Supabase.instance.client.auth.signOut();
         throw Exception('هذا الحساب غير مضاف إلى قائمة الأدمن.');
       }
       if (mounted) setState(() => allowed = true);
-    } on AuthException catch (e) {
-      if (mounted) setState(() => error = 'خطأ تسجيل الدخول: ${e.message}');
-    } on PostgrestException catch (e) {
-      if (mounted) setState(() => error = 'خطأ قاعدة البيانات: ${e.message}');
+    } on FunctionException catch (e) {
+      final details = e.details;
+      final message = details is Map && details['error'] is String
+          ? details['error'] as String
+          : 'تعذر الاتصال بخدمة تسجيل الدخول.';
+      if (mounted) setState(() => error = message);
+    } on AuthException catch (_) {
+      if (mounted) setState(() => error = 'انتهت الجلسة أو تعذر اعتمادها. حاول مجدداً.');
+    } on PostgrestException catch (_) {
+      if (mounted) setState(() => error = 'تعذر التحقق من صلاحية الأدمن.');
     } catch (e) {
-      if (mounted) setState(() => error = e.toString());
+      if (mounted) setState(() => error = e.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => busy = false);
     }
