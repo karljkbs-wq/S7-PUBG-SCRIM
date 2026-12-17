@@ -7,7 +7,7 @@ import 'admin/admin_login_screen.dart';
 const supabaseUrl = 'https://bxbmjepfqwxvibwyieyw.supabase.co';
 
 // احتفظ بمفتاح Publishable الأصلي الذي وضعته سابقاً.
-const supabaseKey = 'ضع_مفتاح_Publishable_الأصلي_هنا';
+const supabaseKey = 'sb_publishable_mbZYLyYsM1JQBeXSmxpPxg_JGQUYuJf';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
