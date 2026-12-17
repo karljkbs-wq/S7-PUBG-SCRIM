@@ -80,3 +80,44 @@ grant select on public.match_results to anon,authenticated;
 grant insert,update,delete on public.match_results to authenticated;
 grant select on public.leaderboard to anon,authenticated;
 grant select on public.admins to authenticated;
+
+
+-- Team system: one active team per authenticated player.
+create table if not exists public.teams (
+ id uuid primary key default gen_random_uuid(),
+ name text not null,
+ mode text not null check(mode in ('DUO','SQUAD')),
+ owner_id uuid not null references auth.users(id) on delete cascade,
+ invite_code text not null unique default upper(substr(encode(gen_random_bytes(6),'hex'),1,8)),
+ created_at timestamptz not null default now()
+);
+create table if not exists public.team_members (
+ id uuid primary key default gen_random_uuid(),
+ team_id uuid not null references public.teams(id) on delete cascade,
+ user_id uuid not null unique references auth.users(id) on delete cascade,
+ player_name text not null,
+ pubg_id text not null,
+ role text not null default 'member' check(role in ('leader','member')),
+ created_at timestamptz not null default now()
+);
+alter table public.teams enable row level security;
+alter table public.team_members enable row level security;
+drop policy if exists teams_public_read on public.teams;
+create policy teams_public_read on public.teams for select to anon,authenticated using(true);
+drop policy if exists teams_owner_insert on public.teams;
+create policy teams_owner_insert on public.teams for insert to authenticated with check(owner_id=auth.uid());
+drop policy if exists teams_owner_update on public.teams;
+create policy teams_owner_update on public.teams for update to authenticated using(owner_id=auth.uid()) with check(owner_id=auth.uid());
+drop policy if exists teams_owner_delete on public.teams;
+create policy teams_owner_delete on public.teams for delete to authenticated using(owner_id=auth.uid());
+drop policy if exists team_members_read_self_or_team on public.team_members;
+create policy team_members_read_self_or_team on public.team_members for select to authenticated
+using(user_id=auth.uid() or exists(select 1 from public.team_members mine where mine.team_id=team_members.team_id and mine.user_id=auth.uid()));
+drop policy if exists team_members_insert_self on public.team_members;
+create policy team_members_insert_self on public.team_members for insert to authenticated with check(user_id=auth.uid());
+drop policy if exists team_members_delete_self_or_leader on public.team_members;
+create policy team_members_delete_self_or_leader on public.team_members for delete to authenticated
+using(user_id=auth.uid() or exists(select 1 from public.teams t where t.id=team_members.team_id and t.owner_id=auth.uid()));
+grant select on public.teams to anon,authenticated;
+grant insert,update,delete on public.teams to authenticated;
+grant select,insert,delete on public.team_members to authenticated;
