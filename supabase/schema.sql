@@ -111,8 +111,25 @@ create policy teams_owner_update on public.teams for update to authenticated usi
 drop policy if exists teams_owner_delete on public.teams;
 create policy teams_owner_delete on public.teams for delete to authenticated using(owner_id=auth.uid());
 drop policy if exists team_members_read_self_or_team on public.team_members;
-create policy team_members_read_self_or_team on public.team_members for select to authenticated
-using(user_id=auth.uid() or exists(select 1 from public.team_members mine where mine.team_id=team_members.team_id and mine.user_id=auth.uid()));
+drop policy if exists team_members_read_authenticated on public.team_members;
+create policy team_members_read_authenticated on public.team_members for select to authenticated using(true);
+
+create or replace function public.enforce_team_capacity()
+returns trigger language plpgsql security definer set search_path=public as $
+declare team_mode text; member_count integer; capacity integer;
+begin
+ select mode into team_mode from public.teams where id=new.team_id;
+ capacity := case when team_mode='DUO' then 2 else 4 end;
+ select count(*) into member_count from public.team_members where team_id=new.team_id;
+ if member_count >= capacity then
+   raise exception 'Team is full';
+ end if;
+ return new;
+end;
+$;
+drop trigger if exists team_capacity_guard on public.team_members;
+create trigger team_capacity_guard before insert on public.team_members
+for each row execute function public.enforce_team_capacity();
 drop policy if exists team_members_insert_self on public.team_members;
 create policy team_members_insert_self on public.team_members for insert to authenticated with check(user_id=auth.uid());
 drop policy if exists team_members_delete_self_or_leader on public.team_members;
