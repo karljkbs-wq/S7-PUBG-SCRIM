@@ -29,8 +29,47 @@ class S7App extends StatelessWidget {
     title: 'S7 SCRIM M7MD',
     theme: ThemeData.dark().copyWith(
       scaffoldBackgroundColor: bg,
-      colorScheme: const ColorScheme.dark(primary: purple),
-      appBarTheme: const AppBarTheme(backgroundColor: panel),
+      colorScheme: const ColorScheme.dark(
+        primary: purple,
+        secondary: Color(0xFFFFC928),
+        surface: panel,
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: bg,
+        elevation: 0,
+        centerTitle: true,
+        titleTextStyle: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900),
+        iconTheme: IconThemeData(color: Colors.white),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: const Color(0xFF100B1D),
+        indicatorColor: purple.withOpacity(0.25),
+        height: 68,
+        labelTextStyle: MaterialStateProperty.resolveWith((states) =>
+          TextStyle(fontSize: 11, fontWeight: states.contains(MaterialState.selected) ? FontWeight.bold : FontWeight.w500)),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: const Color(0xFF171126),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF30234A))),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: purple, width: 1.5)),
+        labelStyle: const TextStyle(color: Colors.white70),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: purple,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          textStyle: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+      ),
+      snackBarTheme: const SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: Color(0xFF261A3B),
+      ),
     ),
     home: const S7Home(),
   );
@@ -104,28 +143,74 @@ class HomePage extends StatelessWidget {
   final bool arabic;
   const HomePage({super.key, required this.arabic});
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(18), children: [
-    Container(padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFF452078), Color(0xFF211339)]),
-        borderRadius: BorderRadius.circular(20)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('S7 SCRIM M7MD', style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        Text(arabic ? 'منصتك لتنظيم بطولات ببجي موبايل' : 'Your PUBG Mobile tournament hub'),
-        const SizedBox(height: 16),
-        const Row(children: [
-          Expanded(child: _HomeFeature(Icons.emoji_events, 'TOURNAMENTS')),
-          Expanded(child: _HomeFeature(Icons.groups, 'TEAMS')),
-          Expanded(child: _HomeFeature(Icons.leaderboard, 'TOP 100')),
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+    children: [
+      Row(children: [
+        Container(
+          width: 46, height: 46,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [Color(0xFF9B5CFF), Color(0xFF5425B5)]),
+            borderRadius: BorderRadius.circular(15),
+          ),
+          child: const Icon(Icons.emoji_events, color: Color(0xFFFFD34D), size: 27),
+        ),
+        const SizedBox(width: 11),
+        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('S7 SCRIM', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+          Text('PUBG MOBILE • ESPORTS', style: TextStyle(fontSize: 10, color: Colors.white60, letterSpacing: 1.2)),
+        ])),
+        Container(
+          decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(13)),
+          child: IconButton(
+            tooltip: arabic ? 'الإشعارات' : 'Notifications',
+            onPressed: () {},
+            icon: const Icon(Icons.notifications_none, color: Color(0xFFFFC928)),
+          ),
+        ),
+      ]),
+      const SizedBox(height: 18),
+      Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft, end: Alignment.bottomRight,
+            colors: [Color(0xFF54269A), Color(0xFF211239), Color(0xFF120D20)],
+          ),
+          borderRadius: BorderRadius.circular(23),
+          border: Border.all(color: purple.withOpacity(0.45)),
+          boxShadow: [BoxShadow(color: purple.withOpacity(0.16), blurRadius: 24, offset: const Offset(0, 10))],
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(color: Colors.white.withOpacity(0.12), borderRadius: BorderRadius.circular(20)),
+            child: Text(arabic ? 'منصة المنافسات الرسمية' : 'COMPETITIVE TOURNAMENT HUB',
+              style: const TextStyle(fontSize: 10, color: Color(0xFFFFD34D), fontWeight: FontWeight.bold)),
+          ),
+          const SizedBox(height: 14),
+          Text(arabic ? 'استعد للمواجهة!' : 'READY FOR THE DROP?',
+            style: const TextStyle(fontSize: 25, height: 1.2, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 7),
+          Text(arabic ? 'شارك بالبطولات، كوّن فريقك، ونافس على الجوائز.' : 'Join tournaments, build your squad and compete for prizes.',
+            style: const TextStyle(color: Colors.white70, height: 1.5)),
+          const SizedBox(height: 18),
+          const Row(children: [
+            Expanded(child: _HomeFeature(Icons.emoji_events, 'البطولات')),
+            Expanded(child: _HomeFeature(Icons.groups, 'الفرق')),
+            Expanded(child: _HomeFeature(Icons.leaderboard, 'التصنيف')),
+          ]),
         ]),
-      ])),
-    const SizedBox(height: 20),
-    Text(arabic ? 'أحدث البطولات' : 'Latest tournaments',
-      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-    const SizedBox(height: 8),
-    const TournamentsPreview(),
-  ]);
+      ),
+      const SizedBox(height: 22),
+      Row(children: [
+        const Expanded(child: Text('أحدث البطولات', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900))),
+        Text('S7 ARENA', style: TextStyle(color: Colors.white.withOpacity(0.45), fontSize: 10, letterSpacing: 1.3)),
+      ]),
+      const SizedBox(height: 11),
+      const TournamentsPreview(),
+    ],
+  );
 }
 
 class _HomeFeature extends StatelessWidget {
