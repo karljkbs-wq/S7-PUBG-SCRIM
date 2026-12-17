@@ -7,7 +7,7 @@ const supabaseUrl = 'https://bxbmjepfqwxvibwyieyw.supabase.co';
 
 // ضع Publishable Key هنا لاحقاً من إعدادات Supabase.
 // لا تضع service_role أو secret key داخل التطبيق.
-const supabaseKey = 'YOUR_PUBLISHABLE_KEY';
+const supabaseKey = 'sb_publishable_mbZYLyYsM1JQBeXSmxpPxg_JGQUYuJf';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
