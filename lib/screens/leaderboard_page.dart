@@ -1,0 +1,51 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+class LeaderboardPage extends StatefulWidget {
+  const LeaderboardPage({super.key});
+  @override
+  State<LeaderboardPage> createState() => _LeaderboardPageState();
+}
+class _LeaderboardPageState extends State<LeaderboardPage> {
+  String metric = 'kills';
+  Future<List<Map<String,dynamic>>> load() async =>
+    await Supabase.instance.client.from('leaderboard').select()
+      .order(metric, ascending: false).limit(100);
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    Padding(padding: const EdgeInsets.all(12), child: SegmentedButton<String>(
+      segments: const [
+        ButtonSegment(value:'kills', label:Text('القتلات'), icon:Icon(Icons.whatshot)),
+        ButtonSegment(value:'wins', label:Text('الفوز'), icon:Icon(Icons.emoji_events)),
+        ButtonSegment(value:'prize_total', label:Text('الجوائز'), icon:Icon(Icons.card_giftcard)),
+      ],
+      selected: {metric},
+      onSelectionChanged: (v) => setState(() => metric = v.first),
+    )),
+    Expanded(child: FutureBuilder<List<Map<String,dynamic>>>(
+      key: ValueKey(metric),
+      future: load(),
+      builder: (context, s) {
+        if (s.hasError) return const Center(child: Text('تعذر تحميل التصنيف. نفّذ ملف قاعدة البيانات.'));
+        if (!s.hasData) return const Center(child: CircularProgressIndicator());
+        if (s.data!.isEmpty) return const Center(child: Text('التصنيف سيظهر بعد اعتماد النتائج.'));
+        return ListView.builder(
+          itemCount: s.data!.length,
+          itemBuilder: (context, i) {
+            final p = s.data![i];
+            return Card(color: const Color(0xFF1B1230), child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: const Color(0xFF9B5CFF),
+                child: Text((i + 1).toString())),
+              title: Text((p['player_name'] ?? 'لاعب').toString()),
+              subtitle: Text('PUBG ID: ' + (p['pubg_id'] ?? '-').toString()),
+              trailing: Text((p[metric] ?? 0).toString(),
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+            ));
+          },
+        );
+      },
+    )),
+  ]);
+}
