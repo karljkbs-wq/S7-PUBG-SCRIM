@@ -13,7 +13,7 @@ class AdminScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: adminBg,
       appBar: AppBar(
-        title: const Text('S7 PUBG SCRIM ADMIN'),
+        title: const Text('S7 SCRIM M7MD ADMIN'),
         backgroundColor: adminPanel,
       ),
       body: Padding(
