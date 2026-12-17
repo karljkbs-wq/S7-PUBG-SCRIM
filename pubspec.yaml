@@ -1,3 +1,4 @@
+
 name: s7_pubg_scrim
 description: S7 PUBG SCRIM player app and admin starter.
 publish_to: 'none'
@@ -9,6 +10,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  supabase_flutter: ^2.8.4
 
 dev_dependencies:
   flutter_test:
