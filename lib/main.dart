@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'admin/admin_screen.dart';
@@ -147,10 +148,65 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   final email = TextEditingController();
   final password = TextEditingController();
+  final confirmPassword = TextEditingController();
+  StreamSubscription<AuthState>? authSubscription;
   bool signup = false, busy = false;
   String message = '';
+
   @override
-  void dispose() { email.dispose(); password.dispose(); super.dispose(); }
+  void initState() {
+    super.initState();
+    authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((_) {
+      if (mounted) {
+        setState(() {});
+        widget.onAuthChanged();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    authSubscription?.cancel();
+    email.dispose();
+    password.dispose();
+    confirmPassword.dispose();
+    super.dispose();
+  }
+
+  Future<void> signInWithGoogle() async {
+    setState(() { busy = true; message = ''; });
+    try {
+      await Supabase.instance.client.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: 'com.s7scrim.m7md://login-callback/',
+      );
+    } on AuthException catch (error) {
+      message = error.message;
+    } catch (error) {
+      message = 'تعذر بدء تسجيل Google: $error';
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> resetPassword() async {
+    final emailValue = email.text.trim();
+    if (emailValue.isEmpty || !emailValue.contains('@')) {
+      setState(() => message = 'أدخل بريدك الإلكتروني أولاً.');
+      return;
+    }
+    setState(() { busy = true; message = ''; });
+    try {
+      await Supabase.instance.client.auth.resetPasswordForEmail(emailValue);
+      message = 'أرسلنا رابط استعادة كلمة المرور إلى بريدك الإلكتروني.';
+    } on AuthException catch (error) {
+      message = error.message;
+    } catch (error) {
+      message = 'تعذر إرسال رابط الاستعادة: $error';
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
 
   Future<void> authenticate() async {
     final emailValue = email.text.trim();
@@ -161,6 +217,10 @@ class _ProfilePageState extends State<ProfilePage> {
     }
     if (passwordValue.length < 6) {
       setState(() => message = 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.');
+      return;
+    }
+    if (signup && passwordValue != confirmPassword.text) {
+      setState(() => message = 'تأكيد كلمة المرور غير مطابق.');
       return;
     }
 
@@ -179,12 +239,15 @@ class _ProfilePageState extends State<ProfilePage> {
         } else {
           message = 'تم إنشاء الحساب وتسجيل الدخول بنجاح.';
         }
+        password.clear();
+        confirmPassword.clear();
       } else {
         await auth.signInWithPassword(
           email: emailValue,
           password: passwordValue,
         );
         message = 'تم تسجيل الدخول بنجاح.';
+        password.clear();
       }
       await widget.onAuthChanged();
     } on AuthException catch (error) {
@@ -212,10 +275,28 @@ class _ProfilePageState extends State<ProfilePage> {
         const SizedBox(height: 12),
         TextField(controller: password, obscureText: true,
           decoration: const InputDecoration(labelText: 'كلمة المرور')),
+        if (signup) ...[
+          const SizedBox(height: 12),
+          TextField(controller: confirmPassword, obscureText: true,
+            decoration: const InputDecoration(labelText: 'تأكيد كلمة المرور')),
+        ],
         const SizedBox(height: 12),
         ElevatedButton(onPressed: busy ? null : authenticate,
           child: Text(busy ? 'يرجى الانتظار...' : signup ? 'إنشاء حساب لاعب' : 'تسجيل الدخول')),
-        TextButton(onPressed: () => setState(() => signup = !signup),
+        if (!signup)
+          TextButton(onPressed: busy ? null : resetPassword,
+            child: const Text('نسيت كلمة المرور؟')),
+        OutlinedButton.icon(
+          onPressed: busy ? null : signInWithGoogle,
+          icon: const Icon(Icons.g_mobiledata, size: 28),
+          label: const Text('المتابعة باستخدام Google'),
+        ),
+        TextButton(onPressed: busy ? null : () => setState(() {
+          signup = !signup;
+          message = '';
+          password.clear();
+          confirmPassword.clear();
+        }),
           child: Text(signup ? 'لديك حساب؟ تسجيل الدخول' : 'إنشاء حساب جديد')),
       ] else
         ElevatedButton.icon(onPressed: () async {
