@@ -91,6 +91,7 @@ class _S7HomeState extends State<S7Home> {
           onPressed: () => setState(() => arabic = !arabic))]),
       body: IndexedStack(index: tab, children: pages),
       bottomNavigationBar: NavigationBar(
+        labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
         selectedIndex: tab,
         onDestinationSelected: (i) => setState(() => tab = i),
         destinations: destinations),

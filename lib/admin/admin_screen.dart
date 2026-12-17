@@ -45,6 +45,7 @@ class _AdminTournamentsState extends State<AdminTournaments> {
   Future<void> addTournament() async {
     final name = TextEditingController();
     final map = TextEditingController(text: 'Erangel');
+    final banner = TextEditingController();
     final prize = TextEditingController(text: '0');
     final slots = TextEditingController(text: '100');
     String mode = 'SOLO';
@@ -61,6 +62,7 @@ class _AdminTournamentsState extends State<AdminTournaments> {
             items: ['SOLO','DUO','SQUAD'].map((v) => DropdownMenuItem(value:v, child:Text(v))).toList(),
             onChanged: (v) => setDialog(() => mode = v ?? 'SOLO')),
           TextField(controller: map, decoration: const InputDecoration(labelText: 'الخريطة')),
+          TextField(controller: banner, decoration: const InputDecoration(labelText: 'رابط صورة البطولة (اختياري)')),
           TextField(controller: prize, keyboardType: TextInputType.number,
             decoration: const InputDecoration(labelText: 'مجموع الجوائز')),
           TextField(controller: slots, keyboardType: TextInputType.number,
@@ -85,6 +87,7 @@ class _AdminTournamentsState extends State<AdminTournaments> {
       try {
         await Supabase.instance.client.from('tournaments').insert({
           'name': name.text.trim(), 'mode': mode, 'map_name': map.text.trim(),
+          'banner_url': banner.text.trim().isEmpty ? null : banner.text.trim(),
           'prize_pool': num.tryParse(prize.text) ?? 0,
           'slots': int.tryParse(slots.text) ?? 100,
           'start_at': start.toUtc().toIso8601String(), 'status': 'open',
@@ -96,7 +99,7 @@ class _AdminTournamentsState extends State<AdminTournaments> {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فشل إنشاء البطولة. تحقق من إعداد SQL وصلاحية الأدمن.')));
       }
     }
-    name.dispose(); map.dispose(); prize.dispose(); slots.dispose();
+    name.dispose(); map.dispose(); banner.dispose(); prize.dispose(); slots.dispose();
   }
 
   @override

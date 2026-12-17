@@ -59,11 +59,15 @@ class TournamentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final mode = (row['mode'] ?? 'SOLO').toString();
     final date = DateTime.tryParse((row['start_at'] ?? '').toString());
+    final banner = (row['banner_url'] ?? '').toString();
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       color: const Color(0xFF1B1230),
       child: Padding(padding: const EdgeInsets.all(14), child: Column(
         crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (banner.isNotEmpty) ClipRRect(borderRadius: BorderRadius.circular(10),
+            child: Image.network(banner,width:double.infinity,height:130,fit:BoxFit.cover,
+              errorBuilder:(context,error,stack)=>const SizedBox.shrink())),
           Row(children: [
             Expanded(child: Text((row['name'] ?? 'بطولة S7').toString(),
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
