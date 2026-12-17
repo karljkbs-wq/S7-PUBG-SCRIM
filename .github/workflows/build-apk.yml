@@ -127,3 +127,27 @@ jobs:
           name: S7-SCRIM-ADMIN-WINDOWS
           path: S7-SCRIM-ADMIN-WINDOWS.zip
           if-no-files-found: error
+
+  windows-player:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Create Windows project
+        run: flutter create . --platforms=windows
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Build standalone player
+        run: flutter build windows --release -t lib/main.dart
+      - name: Package player application
+        shell: pwsh
+        run: |
+          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath S7-SCRIM-PLAYER-WINDOWS.zip -Force
+      - name: Upload Windows player package
+        uses: actions/upload-artifact@v4
+        with:
+          name: S7-SCRIM-PLAYER-WINDOWS
+          path: S7-SCRIM-PLAYER-WINDOWS.zip
+          if-no-files-found: error
