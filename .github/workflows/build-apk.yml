@@ -3,7 +3,7 @@ name: Build S7 SCRIM Apps
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, s7-scrim-m7md-player-app]
 
 concurrency:
   group: s7-scrim-release-${{ github.ref }}
@@ -88,8 +88,18 @@ jobs:
             echo "Android app Gradle file was not generated"
             exit 1
           fi
-          grep -Eq 'applicationId[[:space:]]*=[[:space:]]*"com.example.s7_pubg_scrim"' "$GRADLE_FILE"
-          sed -i 's/applicationId[[:space:]]*=[[:space:]]*"com.example.s7_pubg_scrim"/applicationId = "com.example.s7_pubg_scrim.admin"/' "$GRADLE_FILE"
+          python3 - "$GRADLE_FILE" <<'PY'
+          import re, sys
+          from pathlib import Path
+          p = Path(sys.argv[1])
+          s = p.read_text()
+          pattern = r'applicationId\\s*(?:=)?\\s*"[^"]+"'
+          replacement = 'applicationId = "com.s7scrim.m7md.admin"'
+          s, count = re.subn(pattern, replacement, s, count=1)
+          if count != 1:
+              raise SystemExit('Could not locate applicationId in generated Gradle file')
+          p.write_text(s)
+          PY
           grep 'applicationId' "$GRADLE_FILE"
       - name: Build admin APK
         run: flutter build apk --release -t lib/admin_main.dart
