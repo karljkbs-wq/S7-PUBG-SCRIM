@@ -40,11 +40,49 @@ class _AdminGateState extends State<AdminGate> {
   bool allowed = false;
   bool checkingSession = true;
   String error = '';
+  late final StreamSubscription<AuthState> authSubscription;
 
   @override
   void initState() {
     super.initState();
+    authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+      _checkSignedInAdmin();
+    });
     _restoreAdminSession();
+  }
+
+  Future<void> _checkSignedInAdmin() async {
+    try {
+      final valid = await _isCurrentUserAdmin();
+      if (!mounted) return;
+      if (valid) {
+        setState(() { allowed = true; error = ''; });
+      } else if (Supabase.instance.client.auth.currentUser != null) {
+        await Supabase.instance.client.auth.signOut();
+        if (mounted) setState(() {
+          allowed = false;
+          error = 'حساب Discord هذا غير مخوّل كأدمن.';
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => error = 'تعذر التحقق من صلاحية الأدمن.');
+    }
+  }
+
+  Future<void> loginWithDiscord() async {
+    setState(() { busy = true; error = ''; });
+    try {
+      await Supabase.instance.client.auth.signInWithOAuth(
+        OAuthProvider.discord,
+        redirectTo: 'com.s7scrim.m7md://login-callback/',
+      );
+    } on AuthException catch (_) {
+      if (mounted) setState(() => error = 'تعذر بدء تسجيل الدخول عبر Discord.');
+    } catch (_) {
+      if (mounted) setState(() => error = 'حدث خطأ أثناء فتح Discord.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
 
   Future<bool> _isCurrentUserAdmin() async {
@@ -127,6 +165,7 @@ class _AdminGateState extends State<AdminGate> {
 
   @override
   void dispose() {
+    authSubscription.cancel();
     username.dispose();
     password.dispose();
     super.dispose();
@@ -180,6 +219,15 @@ class _AdminGateState extends State<AdminGate> {
                   Text(error, style: const TextStyle(color: Colors.redAccent)),
                 ],
                 const SizedBox(height: 16),
+                SizedBox(
+                  height: 48,
+                  child: OutlinedButton.icon(
+                    onPressed: busy ? null : loginWithDiscord,
+                    icon: const Icon(Icons.discord),
+                    label: const Text('تسجيل الدخول بواسطة Discord'),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 SizedBox(
                   height: 48,
                   child: ElevatedButton(
