@@ -37,7 +37,10 @@ jobs:
       - name: Preserve player APK
         run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/S7-SCRIM-PLAYER.apk
       - name: Set separate admin package id
-        run: sed -i 's/applicationId = "com.example.s7_pubg_scrim"/applicationId = "com.example.s7_pubg_scrim.admin"/' android/app/build.gradle
+        run: |
+          grep -q 'applicationId = "com.example.s7_pubg_scrim"' android/app/build.gradle
+          sed -i 's/applicationId = "com.example.s7_pubg_scrim"/applicationId = "com.example.s7_pubg_scrim.admin"/' android/app/build.gradle
+          grep 'applicationId' android/app/build.gradle
       - name: Build admin APK
         run: flutter build apk --release -t lib/admin_main.dart
       - name: Preserve admin APK

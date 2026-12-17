@@ -152,6 +152,8 @@ class AdminResults extends StatefulWidget {
 class _AdminResultsState extends State<AdminResults> {
   Future<List<Map<String,dynamic>>> loadTournaments() async =>
     await Supabase.instance.client.from('tournaments').select('id,name').order('created_at', ascending: false);
+  Future<List<Map<String,dynamic>>> loadTeams() async =>
+    await Supabase.instance.client.from('teams').select('id,name,mode').order('created_at', ascending: false);
   Future<List<Map<String,dynamic>>> loadResults() async =>
     await Supabase.instance.client.from('match_results')
       .select('id,player_name,pubg_id,kills,wins,prize_amount,tournaments(name)')
@@ -163,12 +165,14 @@ class _AdminResultsState extends State<AdminResults> {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('أنشئ بطولة أولاً')));
       return;
     }
+    final teams = await loadTeams();
     final player = TextEditingController();
     final pubg = TextEditingController();
     final kills = TextEditingController(text: '0');
     final wins = TextEditingController(text: '0');
     final prize = TextEditingController(text: '0');
     String selected = tournaments.first['id'].toString();
+    String selectedTeam = 'none';
     final ok = await showDialog<bool>(context: context, builder: (ctx) =>
       StatefulBuilder(builder: (ctx, setDialog) => AlertDialog(
         title: const Text('إضافة نتيجة لاعب'),
@@ -178,6 +182,12 @@ class _AdminResultsState extends State<AdminResults> {
             items: tournaments.map((t) => DropdownMenuItem(
               value: t['id'].toString(), child: Text(t['name'].toString()))).toList(),
             onChanged: (v) => setDialog(() => selected = v ?? selected)),
+          DropdownButtonFormField<String>(
+            value: selectedTeam,
+            decoration: const InputDecoration(labelText: 'الفريق (اختياري)'),
+            items: [const DropdownMenuItem(value:'none',child:Text('بدون فريق')),
+              ...teams.map((t) => DropdownMenuItem(value:t['id'].toString(),child:Text(t['name'].toString() + ' • ' + t['mode'].toString())))],
+            onChanged: (v) => setDialog(() => selectedTeam = v ?? 'none')),
           TextField(controller: player, decoration: const InputDecoration(labelText: 'اسم اللاعب')),
           TextField(controller: pubg, decoration: const InputDecoration(labelText: 'PUBG ID')),
           TextField(controller: kills, keyboardType: TextInputType.number,
@@ -196,7 +206,8 @@ class _AdminResultsState extends State<AdminResults> {
     if (ok == true) {
       try {
         await Supabase.instance.client.from('match_results').insert({
-          'tournament_id': selected, 'player_name': player.text.trim(),
+          'tournament_id': selected, 'team_id': selectedTeam == 'none' ? null : selectedTeam,
+          'player_name': player.text.trim(),
           'pubg_id': pubg.text.trim(), 'kills': int.tryParse(kills.text) ?? 0,
           'wins': int.tryParse(wins.text) ?? 0, 'prize_amount': num.tryParse(prize.text) ?? 0,
         });
