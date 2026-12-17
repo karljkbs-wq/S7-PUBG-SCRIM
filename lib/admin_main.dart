@@ -65,8 +65,9 @@ class _AdminGateState extends State<AdminGate> {
           error = 'حساب Google هذا غير مخوّل كأدمن.';
         });
       }
-    } catch (_) {
-      if (mounted) setState(() => error = 'تعذر التحقق من صلاحية الأدمن.');
+    } catch (e) {
+      debugPrint('Admin check failed: $e');
+      if (mounted) setState(() => error = 'خطأ التحقق من صلاحية الأدمن: $e');
     }
   }
 
@@ -101,8 +102,9 @@ class _AdminGateState extends State<AdminGate> {
     try {
       final valid = await _isCurrentUserAdmin();
       if (mounted) setState(() => allowed = valid);
-    } catch (_) {
-      if (mounted) setState(() => error = 'تعذر التحقق من صلاحية الأدمن.');
+    } catch (e) {
+      debugPrint('Admin session restore failed: $e');
+      if (mounted) setState(() => error = 'خطأ استعادة جلسة الأدمن: $e');
     } finally {
       if (mounted) setState(() => checkingSession = false);
     }
