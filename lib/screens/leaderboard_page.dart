@@ -38,9 +38,9 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
           itemCount: s.data!.length,
           itemBuilder: (context, i) {
             final p = s.data![i];
-            return Card(color: const Color(0xFF1B1230), child: ListTile(
+            return Container(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5), decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF211735), Color(0xFF151020)]), borderRadius: BorderRadius.circular(16), border: Border.all(color: i < 3 ? const Color(0xFF9B5CFF) : const Color(0xFF332447))), child: ListTile(
               leading: CircleAvatar(
-                backgroundColor: const Color(0xFF9B5CFF),
+                backgroundColor: i == 0 ? const Color(0xFFFFC928) : i == 1 ? const Color(0xFFB9C3D0) : i == 2 ? const Color(0xFFB8794B) : const Color(0xFF392653),
                 child: Text((i + 1).toString())),
               title: Text((teamMode ? (p['team_name'] ?? 'فريق') : (p['player_name'] ?? 'لاعب')).toString()),
               subtitle: Text(teamMode ? (p['mode'] ?? '').toString() : 'PUBG ID: ' + (p['pubg_id'] ?? '-').toString()),
