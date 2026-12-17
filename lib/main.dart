@@ -235,7 +235,7 @@ class _ProfilePageState extends State<ProfilePage> {
   final password = TextEditingController();
   final confirmPassword = TextEditingController();
   StreamSubscription<AuthState>? authSubscription;
-  bool signup = false, busy = false;
+  bool signup = false, busy = false, obscurePassword = true;
   String message = '';
 
   @override
@@ -356,34 +356,94 @@ class _ProfilePageState extends State<ProfilePage> {
         style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold))),
       const SizedBox(height: 20),
       if (user == null) ...[
-        TextField(controller: email, keyboardType: TextInputType.emailAddress,
-          decoration: const InputDecoration(labelText: 'البريد الإلكتروني')),
-        const SizedBox(height: 12),
-        TextField(controller: password, obscureText: true,
-          decoration: const InputDecoration(labelText: 'كلمة المرور')),
-        if (signup) ...[
-          const SizedBox(height: 12),
-          TextField(controller: confirmPassword, obscureText: true,
-            decoration: const InputDecoration(labelText: 'تأكيد كلمة المرور')),
-        ],
-        const SizedBox(height: 12),
-        ElevatedButton(onPressed: busy ? null : authenticate,
-          child: Text(busy ? 'يرجى الانتظار...' : signup ? 'إنشاء حساب لاعب' : 'تسجيل الدخول')),
-        if (!signup)
-          TextButton(onPressed: busy ? null : resetPassword,
-            child: const Text('نسيت كلمة المرور؟')),
-        OutlinedButton.icon(
-          onPressed: busy ? null : signInWithGoogle,
-          icon: const Icon(Icons.g_mobiledata, size: 28),
-          label: const Text('المتابعة باستخدام Google'),
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: panel,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: purple.withOpacity(0.35)),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('أهلاً بك في S7 SCRIM',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 6),
+            Text(signup ? 'أنشئ حسابك وابدأ المنافسة' : 'سجّل دخولك وارجع للمنافسة',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white60)),
+            const SizedBox(height: 18),
+            SizedBox(
+              height: 54,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: const Color(0xFF191326),
+                ),
+                onPressed: busy ? null : signInWithGoogle,
+                icon: const Icon(Icons.g_mobiledata, size: 30),
+                label: Text(busy ? 'يرجى الانتظار...' : 'المتابعة باستخدام Google',
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+              ),
+            ),
+            const SizedBox(height: 17),
+            const Row(children: [
+              Expanded(child: Divider(color: Colors.white24)),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 10),
+                child: Text('أو باستخدام البريد الإلكتروني',
+                  style: TextStyle(color: Colors.white54, fontSize: 11)),
+              ),
+              Expanded(child: Divider(color: Colors.white24)),
+            ]),
+            const SizedBox(height: 16),
+            TextField(controller: email, keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(
+                labelText: 'البريد الإلكتروني',
+                prefixIcon: Icon(Icons.email_outlined),
+              )),
+            const SizedBox(height: 12),
+            TextField(controller: password, obscureText: obscurePassword,
+              decoration: InputDecoration(
+                labelText: 'كلمة المرور',
+                prefixIcon: const Icon(Icons.lock_outline),
+                suffixIcon: IconButton(
+                  tooltip: obscurePassword ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
+                  onPressed: () => setState(() => obscurePassword = !obscurePassword),
+                  icon: Icon(obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                ),
+              )),
+            if (signup) ...[
+              const SizedBox(height: 12),
+              TextField(controller: confirmPassword, obscureText: obscurePassword,
+                decoration: const InputDecoration(
+                  labelText: 'تأكيد كلمة المرور',
+                  prefixIcon: Icon(Icons.lock_reset),
+                )),
+            ],
+            const SizedBox(height: 14),
+            SizedBox(
+              height: 50,
+              child: ElevatedButton(
+                onPressed: busy ? null : authenticate,
+                child: Text(busy ? 'يرجى الانتظار...' : signup ? 'إنشاء حساب بالإيميل' : 'تسجيل الدخول بالإيميل'),
+              ),
+            ),
+            if (!signup)
+              Center(child: TextButton(
+                onPressed: busy ? null : resetPassword,
+                child: const Text('نسيت كلمة المرور؟'),
+              )),
+            Center(child: TextButton(
+              onPressed: busy ? null : () => setState(() {
+                signup = !signup;
+                message = '';
+                password.clear();
+                confirmPassword.clear();
+              }),
+              child: Text(signup ? 'لديك حساب؟ تسجيل الدخول' : 'مستخدم جديد؟ إنشاء حساب'),
+            )),
+          ]),
         ),
-        TextButton(onPressed: busy ? null : () => setState(() {
-          signup = !signup;
-          message = '';
-          password.clear();
-          confirmPassword.clear();
-        }),
-          child: Text(signup ? 'لديك حساب؟ تسجيل الدخول' : 'إنشاء حساب جديد')),
       ] else
         ElevatedButton.icon(onPressed: () async {
           await Supabase.instance.client.auth.signOut();
