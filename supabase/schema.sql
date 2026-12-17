@@ -9,7 +9,7 @@ create table if not exists public.admins (
 
 -- Compatibility for older admins tables that had a UUID id column without a default.
 -- This prevents inserts of an admin user from failing with a NULL id.
-do $
+do $admins_compat$
 begin
   if exists (
     select 1 from information_schema.columns
@@ -19,7 +19,7 @@ begin
     execute 'alter table public.admins alter column id set default gen_random_uuid()';
   end if;
 end;
-$;
+$admins_compat$;
 create table if not exists public.profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
   player_name text not null default '',
