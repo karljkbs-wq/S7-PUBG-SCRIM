@@ -59,7 +59,7 @@ class _S7HomeState extends State<S7Home> {
   Future<void> openAdminLogin() async {
     final ok = await Navigator.push<bool>(context,
       MaterialPageRoute(builder: (_) => const AdminLoginScreen()));
-    if (ok == true) { await checkAdmin(); if (mounted) setState(() => tab = 4); }
+    if (ok == true) { await checkAdmin(); if (mounted) setState(() => tab = 5); }
   }
 
   @override
