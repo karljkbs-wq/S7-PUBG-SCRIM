@@ -60,31 +60,90 @@ class TournamentCard extends StatelessWidget {
     final mode = (row['mode'] ?? 'SOLO').toString();
     final date = DateTime.tryParse((row['start_at'] ?? '').toString());
     final banner = (row['banner_url'] ?? '').toString();
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      color: const Color(0xFF1B1230),
-      child: Padding(padding: const EdgeInsets.all(14), child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (banner.isNotEmpty) ClipRRect(borderRadius: BorderRadius.circular(10),
-            child: Image.network(banner,width:double.infinity,height:130,fit:BoxFit.cover,
-              errorBuilder:(context,error,stack)=>const SizedBox.shrink())),
-          Row(children: [
-            Expanded(child: Text((row['name'] ?? 'بطولة S7').toString(),
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
-            Chip(label: Text(mode)),
-          ]),
-          Text('الخريطة: ' + (row['map_name'] ?? 'غير محددة').toString()),
-          if (date != null) Text('الموعد: ' + date.toLocal().toString()),
-          Text('الجائزة: ' + (row['prize_pool'] ?? 0).toString()),
-          Text('المقاعد: ' + (row['slots'] ?? '-').toString()),
-          Text('الحالة: ' + (row['status'] ?? 'مفتوحة').toString()),
-          if (!compact) Align(alignment: Alignment.centerLeft,
-            child: ElevatedButton.icon(
-              onPressed: () => _register(context, row),
-              icon: const Icon(Icons.how_to_reg),
-              label: const Text('سجّل بالبطولة'))),
-        ],
-      )),
+    final status = (row['status'] ?? 'open').toString();
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF171126),
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: const Color(0xFF392653)),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.22), blurRadius: 14, offset: const Offset(0, 7))],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(19),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (banner.isNotEmpty)
+            Image.network(banner, width: double.infinity, height: compact ? 105 : 145, fit: BoxFit.cover,
+              errorBuilder: (context, error, stack) => Container(
+                height: compact ? 70 : 90,
+                color: const Color(0xFF281A40),
+                child: const Center(child: Icon(Icons.emoji_events, color: Color(0xFFB88BFF), size: 34)),
+              ))
+          else
+            Container(
+              height: compact ? 72 : 96,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(colors: [Color(0xFF43206F), Color(0xFF171126)]),
+              ),
+              child: const Center(child: Icon(Icons.emoji_events, color: Color(0xFFFFC928), size: 36)),
+            ),
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(child: Text((row['name'] ?? 'بطولة S7').toString(),
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900))),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(color: const Color(0xFF39205F), borderRadius: BorderRadius.circular(20)),
+                  child: Text(mode, style: const TextStyle(color: Color(0xFFD8C0FF), fontSize: 11, fontWeight: FontWeight.bold)),
+                ),
+              ]),
+              const SizedBox(height: 10),
+              Row(children: [
+                const Icon(Icons.map_outlined, size: 16, color: Color(0xFFB88BFF)),
+                const SizedBox(width: 5),
+                Expanded(child: Text((row['map_name'] ?? 'غير محددة').toString(), style: const TextStyle(color: Colors.white70))),
+                const Icon(Icons.circle, size: 7, color: Color(0xFF35D07F)),
+                const SizedBox(width: 5),
+                Text(status == 'open' ? 'مفتوحة' : status, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              ]),
+              if (date != null) Padding(
+                padding: const EdgeInsets.only(top: 9),
+                child: Row(children: [
+                  const Icon(Icons.calendar_month, size: 16, color: Color(0xFFFFC928)),
+                  const SizedBox(width: 5),
+                  Text(date.toLocal().toString().substring(0, 16), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(color: const Color(0xFF211735), borderRadius: BorderRadius.circular(13)),
+                child: Row(children: [
+                  const Icon(Icons.emoji_events, color: Color(0xFFFFC928), size: 20),
+                  const SizedBox(width: 7),
+                  const Text('الجائزة', style: TextStyle(color: Colors.white60, fontSize: 12)),
+                  const Spacer(),
+                  Text((row['prize_pool'] ?? 0).toString(), style: const TextStyle(color: Color(0xFFFFD34D), fontWeight: FontWeight.w900, fontSize: 17)),
+                  const SizedBox(width: 12),
+                  const Icon(Icons.groups_2_outlined, color: Color(0xFFB88BFF), size: 18),
+                  const SizedBox(width: 4),
+                  Text((row['slots'] ?? '-').toString(), style: const TextStyle(fontWeight: FontWeight.bold)),
+                ]),
+              ),
+              if (!compact) Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: SizedBox(width: double.infinity, child: ElevatedButton.icon(
+                  onPressed: () => _register(context, row),
+                  icon: const Icon(Icons.how_to_reg),
+                  label: const Text('التسجيل في البطولة'),
+                )),
+              ),
+            ]),
+          ),
+        ]),
+      ),
     );
   }
 }
