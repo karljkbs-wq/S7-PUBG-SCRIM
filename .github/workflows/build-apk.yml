@@ -1,4 +1,95 @@
 
+name: Build S7 SCRIM Apps
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, s7-scrim-m7md-player-app]
+
+concurrency:
+  group: s7-scrim-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Create Android project
+        run: flutter create . --platforms=android
+
+      - name: Ensure Android network permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          permissions = [
+              'android.permission.INTERNET',
+              'android.permission.ACCESS_NETWORK_STATE',
+          ]
+          for permission in permissions:
+              tag = f'<uses-permission android:name="{permission}" />'
+              if permission not in s:
+                  s = s.replace('<application', f'    {tag}\n    <application', 1)
+          p.write_text(s)
+          print('Network permissions configured')
+          PY
+
+      - name: Configure OAuth deep link
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          marker = 'android:scheme="com.s7scrim.m7md"'
+          if marker not in s:
+              activity_start = s.find('<activity')
+              activity_end = s.find('</activity>', activity_start)
+              if activity_start < 0 or activity_end < 0:
+                  raise SystemExit('MainActivity declaration not found')
+              callback = '''
+                      <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="com.s7scrim.m7md" android:host="login-callback" />
+                      </intent-filter>
+              '''
+              s = s[:activity_end] + callback + s[activity_end:]
+              p.write_text(s)
+          print('OAuth callback configured')
+          PY
+
+      - name: Verify Flutter source files
+        run: |
+          test -f lib/main.dart
+          test -f lib/admin_main.dart
+          test -f lib/screens/tournaments_page.dart
+          test -f lib/screens/leaderboard_page.dart
+          test -f lib/screens/player_profile_page.dart
+          test -f lib/screens/community_page.dart
+          test -f lib/admin/admin_content_page.dart
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Format Dart sources
+        run: dart format lib
+
+      - name: Build player APK
+        run: flutter build apk --release
+
+      - name: Preserve player APK
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk \
+          build/app/outputs/flutter-apk/S7-SCRIM-PLAYER.apk
+
       - name: Set separate admin package id
         shell: bash
         run: |
@@ -10,6 +101,7 @@
             echo "Android app Gradle file was not generated"
             exit 1
           fi
+
           python3 - "$GRADLE_FILE" <<'PY'
           import re, sys
           from pathlib import Path
@@ -31,4 +123,82 @@
           p.write_text(s)
           print('Admin package id configured successfully')
           PY
+
           grep 'applicationId' "$GRADLE_FILE"
+
+      - name: Build admin APK
+        run: flutter build apk --release -t lib/admin_main.dart
+
+      - name: Preserve admin APK
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk \
+          build/app/outputs/flutter-apk/S7-SCRIM-ADMIN.apk
+
+      - name: Upload Android APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: S7-SCRIM-ANDROID-APKS
+          path: |
+            build/app/outputs/flutter-apk/S7-SCRIM-PLAYER.apk
+            build/app/outputs/flutter-apk/S7-SCRIM-ADMIN.apk
+          if-no-files-found: error
+
+  windows-admin:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Create Windows project
+        run: flutter create . --platforms=windows
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build standalone admin
+        run: flutter build windows --release -t lib/admin_main.dart
+
+      - name: Package admin application
+        shell: pwsh
+        run: |
+          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath S7-SCRIM-ADMIN-WINDOWS.zip -Force
+
+      - name: Upload Windows admin package
+        uses: actions/upload-artifact@v4
+        with:
+          name: S7-SCRIM-ADMIN-WINDOWS
+          path: S7-SCRIM-ADMIN-WINDOWS.zip
+          if-no-files-found: error
+
+  windows-player:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Create Windows project
+        run: flutter create . --platforms=windows
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build standalone player
+        run: flutter build windows --release -t lib/main.dart
+
+      - name: Package player application
+        shell: pwsh
+        run: |
+          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath S7-SCRIM-PLAYER-WINDOWS.zip -Force
+
+      - name: Upload Windows player package
+        uses: actions/upload-artifact@v4
+        with:
+          name: S7-SCRIM-PLAYER-WINDOWS
+          path: S7-SCRIM-PLAYER-WINDOWS.zip
+          if-no-files-found: error
