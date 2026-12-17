@@ -51,12 +51,11 @@ class _TeamsPageState extends State<TeamsPage> {
       )));
     if (ok == true) {
       try {
-        final row = await client.from('teams').insert({
-          'name': name.text.trim(), 'mode': mode, 'owner_id': user.id,
-        }).select('id').single();
-        await client.from('team_members').insert({
-          'team_id': row['id'], 'user_id': user.id, 'player_name': player.text.trim(),
-          'pubg_id': pubg.text.trim(), 'role': 'leader',
+        await client.rpc('create_team_with_leader', params: {
+          'p_name': name.text.trim(),
+          'p_mode': mode,
+          'p_player_name': player.text.trim(),
+          'p_pubg_id': pubg.text.trim(),
         });
         _message('تم إنشاء الفريق بنجاح');
         _refresh();
@@ -87,10 +86,10 @@ class _TeamsPageState extends State<TeamsPage> {
     ));
     if (ok == true) {
       try {
-        final team = await client.from('teams').select('id').eq('invite_code',code.text.trim().toUpperCase()).single();
-        await client.from('team_members').insert({
-          'team_id':team['id'],'user_id':user.id,'player_name':player.text.trim(),
-          'pubg_id':pubg.text.trim(),'role':'member',
+        await client.rpc('join_team_by_code', params: {
+          'p_invite_code': code.text.trim().toUpperCase(),
+          'p_player_name': player.text.trim(),
+          'p_pubg_id': pubg.text.trim(),
         });
         _message('تم الانضمام للفريق');
         _refresh();

@@ -284,3 +284,48 @@ grant select on public.admins to authenticated;
 
 -- After creating the first admin account in Authentication, run:
 -- insert into public.admins(user_id) values ('AUTH-USER-UUID-HERE');
+
+-- Team creation/joining must go through these transactional RPCs.
+create or replace function public.create_team_with_leader(
+  p_name text, p_mode text, p_player_name text, p_pubg_id text
+) returns jsonb
+language plpgsql security definer set search_path=public as $$
+declare created_team public.teams;
+begin
+  if auth.uid() is null then raise exception 'Authentication required'; end if;
+  if p_mode not in ('DUO','SQUAD') then raise exception 'Invalid team mode'; end if;
+  if length(trim(coalesce(p_name,'')))=0 or length(trim(coalesce(p_player_name,'')))=0
+     or length(trim(coalesce(p_pubg_id,'')))=0 then raise exception 'Required fields missing'; end if;
+  insert into public.teams(name,mode,owner_id)
+  values(trim(p_name),p_mode,auth.uid()) returning * into created_team;
+  insert into public.team_members(team_id,user_id,player_name,pubg_id,role)
+  values(created_team.id,auth.uid(),trim(p_player_name),trim(p_pubg_id),'leader');
+  return jsonb_build_object('team_id',created_team.id,'invite_code',created_team.invite_code);
+end;
+$$;
+
+create or replace function public.join_team_by_code(
+  p_invite_code text, p_player_name text, p_pubg_id text
+) returns jsonb
+language plpgsql security definer set search_path=public as $$
+declare selected_team public.teams;
+begin
+  if auth.uid() is null then raise exception 'Authentication required'; end if;
+  if length(trim(coalesce(p_player_name,'')))=0 or length(trim(coalesce(p_pubg_id,'')))=0 then
+    raise exception 'Required fields missing';
+  end if;
+  select * into selected_team from public.teams
+  where invite_code=upper(trim(p_invite_code));
+  if not found then raise exception 'Invalid invite code'; end if;
+  insert into public.team_members(team_id,user_id,player_name,pubg_id,role)
+  values(selected_team.id,auth.uid(),trim(p_player_name),trim(p_pubg_id),'member');
+  return jsonb_build_object('team_id',selected_team.id,'team_name',selected_team.name,'mode',selected_team.mode);
+end;
+$$;
+
+drop policy if exists teams_owner_insert on public.teams;
+drop policy if exists team_members_insert_self on public.team_members;
+revoke insert on public.teams from authenticated;
+revoke insert on public.team_members from authenticated;
+grant execute on function public.create_team_with_leader(text,text,text,text) to authenticated;
+grant execute on function public.join_team_by_code(text,text,text) to authenticated;
