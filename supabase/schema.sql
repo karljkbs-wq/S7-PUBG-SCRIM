@@ -138,3 +138,25 @@ using(user_id=auth.uid() or exists(select 1 from public.teams t where t.id=team_
 grant select on public.teams to anon,authenticated;
 grant insert,update,delete on public.teams to authenticated;
 grant select,insert,delete on public.team_members to authenticated;
+
+
+create or replace function public.validate_tournament_registration()
+returns trigger language plpgsql security definer set search_path=public as $$
+declare tournament_status text; max_slots integer; used_slots integer;
+begin
+ select status, slots into tournament_status, max_slots
+ from public.tournaments where id=new.tournament_id;
+ if tournament_status is distinct from 'open' then
+   raise exception 'Tournament registration is closed';
+ end if;
+ select count(*) into used_slots from public.tournament_registrations
+ where tournament_id=new.tournament_id;
+ if used_slots >= max_slots then
+   raise exception 'Tournament is full';
+ end if;
+ return new;
+end;
+$$;
+drop trigger if exists tournament_registration_guard on public.tournament_registrations;
+create trigger tournament_registration_guard before insert on public.tournament_registrations
+for each row execute function public.validate_tournament_registration();
