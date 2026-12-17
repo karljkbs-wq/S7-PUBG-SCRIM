@@ -164,7 +164,9 @@ class _ProfilePageState extends State<ProfilePage> {
         message = 'تم تسجيل الدخول بنجاح.';
       }
       await widget.onAuthChanged();
-    } catch (_) { message = 'تعذر إكمال العملية. تحقق من البريد وكلمة المرور.'; }
+    } catch (error) {
+      message = error.toString().replaceFirst('AuthException(message: ', '').replaceFirst(')', '');
+    }
     if (mounted) setState(() => busy = false);
   }
 
