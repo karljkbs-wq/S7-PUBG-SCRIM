@@ -153,21 +153,49 @@ class _ProfilePageState extends State<ProfilePage> {
   void dispose() { email.dispose(); password.dispose(); super.dispose(); }
 
   Future<void> authenticate() async {
+    final emailValue = email.text.trim();
+    final passwordValue = password.text;
+    if (emailValue.isEmpty || !emailValue.contains('@')) {
+      setState(() => message = 'أدخل بريداً إلكترونياً صحيحاً.');
+      return;
+    }
+    if (passwordValue.length < 6) {
+      setState(() => message = 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.');
+      return;
+    }
+
     setState(() { busy = true; message = ''; });
     try {
       final auth = Supabase.instance.client.auth;
       if (signup) {
-        await auth.signUp(email: email.text.trim(), password: password.text);
-        message = 'تم إنشاء الحساب. قد تحتاج إلى تأكيد البريد الإلكتروني.';
+        final response = await auth.signUp(
+          email: emailValue,
+          password: passwordValue,
+        );
+        if (response.user == null) {
+          message = 'لم يكتمل إنشاء الحساب. حاول مرة أخرى.';
+        } else if (response.session == null) {
+          message = 'تم إنشاء الحساب. افتح بريدك الإلكتروني واضغط رابط التأكيد، ثم سجّل الدخول.';
+        } else {
+          message = 'تم إنشاء الحساب وتسجيل الدخول بنجاح.';
+        }
       } else {
-        await auth.signInWithPassword(email: email.text.trim(), password: password.text);
+        await auth.signInWithPassword(
+          email: emailValue,
+          password: passwordValue,
+        );
         message = 'تم تسجيل الدخول بنجاح.';
       }
       await widget.onAuthChanged();
+    } on AuthException catch (error) {
+      message = error.message;
+    } on PostgrestException catch (error) {
+      message = 'خطأ بقاعدة البيانات: ${error.message}';
     } catch (error) {
-      message = error.toString().replaceFirst('AuthException(message: ', '').replaceFirst(')', '');
+      message = 'تعذر إكمال العملية: $error';
+    } finally {
+      if (mounted) setState(() => busy = false);
     }
-    if (mounted) setState(() => busy = false);
   }
 
   @override
