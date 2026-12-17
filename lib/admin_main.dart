@@ -4,6 +4,8 @@ import 'admin/admin_screen.dart';
 
 const url = 'https://bxbmjepfqwxvibwyieyw.supabase.co';
 const key = 'sb_publishable_a8TFElTgNZkSG2mIHVS4eA_WT4Li4mN';
+const adminUsername = 'fc33f';
+const adminEmail = 'karl.jkbs@gmail.com';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,7 +36,7 @@ class AdminGate extends StatefulWidget {
 }
 
 class _AdminGateState extends State<AdminGate> {
-  final email = TextEditingController();
+  final username = TextEditingController();
   final password = TextEditingController();
   bool busy = false;
   bool allowed = false;
@@ -70,8 +72,8 @@ class _AdminGateState extends State<AdminGate> {
   }
 
   Future<void> login() async {
-    if (email.text.trim().isEmpty || password.text.isEmpty) {
-      setState(() => error = 'اكتب البريد الإلكتروني وكلمة المرور.');
+    if (username.text.trim() != adminUsername || password.text.isEmpty) {
+      setState(() => error = 'اسم المستخدم أو كلمة المرور غير صحيحة.');
       return;
     }
     setState(() {
@@ -80,7 +82,7 @@ class _AdminGateState extends State<AdminGate> {
     });
     try {
       await Supabase.instance.client.auth.signInWithPassword(
-        email: email.text.trim(),
+        email: adminEmail,
         password: password.text,
       );
       final valid = await _isCurrentUserAdmin();
@@ -102,7 +104,7 @@ class _AdminGateState extends State<AdminGate> {
 
   @override
   void dispose() {
-    email.dispose();
+    username.dispose();
     password.dispose();
     super.dispose();
   }
@@ -132,11 +134,11 @@ class _AdminGateState extends State<AdminGate> {
                 ),
                 const SizedBox(height: 18),
                 TextField(
-                  controller: email,
-                  keyboardType: TextInputType.emailAddress,
+                  controller: username,
+                  keyboardType: TextInputType.text,
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
-                    labelText: 'البريد الإلكتروني',
+                    labelText: 'اسم المستخدم',
                     border: OutlineInputBorder(),
                   ),
                 ),
