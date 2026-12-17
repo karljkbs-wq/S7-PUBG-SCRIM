@@ -238,6 +238,16 @@ class _ProfilePageState extends State<ProfilePage> {
   bool signup = false, busy = false, obscurePassword = true;
   String message = '';
 
+  String friendlyAuthError(String raw) {
+    final value = raw.toLowerCase();
+    if (value.contains('invalid login credentials')) return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+    if (value.contains('user already registered')) return 'هذا البريد مسجل مسبقاً. جرّب تسجيل الدخول.';
+    if (value.contains('email not confirmed')) return 'أكد بريدك الإلكتروني من الرسالة التي وصلتك أولاً.';
+    if (value.contains('network') || value.contains('socket')) return 'تحقق من اتصال الإنترنت وحاول مرة ثانية.';
+    if (value.contains('password should be') || value.contains('weak password')) return 'اختر كلمة مرور أقوى من 6 أحرف.';
+    return 'ما تمت العملية. تأكد من البيانات وحاول مرة ثانية.';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -266,9 +276,9 @@ class _ProfilePageState extends State<ProfilePage> {
         redirectTo: 'com.s7scrim.m7md://login-callback/',
       );
     } on AuthException catch (error) {
-      message = error.message;
+      message = friendlyAuthError(error.message);
     } catch (error) {
-      message = 'تعذر بدء تسجيل Google: $error';
+      message = 'تعذر فتح تسجيل Google. تحقق من الإنترنت وحاول مرة ثانية.';
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -287,7 +297,7 @@ class _ProfilePageState extends State<ProfilePage> {
     } on AuthException catch (error) {
       message = error.message;
     } catch (error) {
-      message = 'تعذر إرسال رابط الاستعادة: $error';
+      message = 'تعذر إرسال رابط الاستعادة. تحقق من البريد والإنترنت.';
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -339,9 +349,9 @@ class _ProfilePageState extends State<ProfilePage> {
     } on AuthException catch (error) {
       message = error.message;
     } on PostgrestException catch (error) {
-      message = 'خطأ بقاعدة البيانات: ${error.message}';
+      message = 'حدث خطأ أثناء الاتصال بالخدمة. حاول مرة ثانية.';
     } catch (error) {
-      message = 'تعذر إكمال العملية: $error';
+      message = 'ما تمت العملية. تحقق من اتصال الإنترنت وحاول مرة ثانية.';
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -451,7 +461,20 @@ class _ProfilePageState extends State<ProfilePage> {
           if (mounted) setState(() {});
         }, icon: const Icon(Icons.logout), label: const Text('تسجيل الخروج')),
       if (user != null) SizedBox(height: 420, child: PlayerProfilePage()),
-      if (message.isNotEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(message)),
+      if (message.isNotEmpty) Container(
+        margin: const EdgeInsets.only(top: 14),
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          color: const Color(0xFF2A1D3A),
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(color: const Color(0xFF7653A8)),
+        ),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.info_outline, color: Color(0xFFFFC928), size: 19),
+          const SizedBox(width: 9),
+          Expanded(child: Text(message, style: const TextStyle(height: 1.45))),
+        ]),
+      ),
       const Divider(height: 32),
       OutlinedButton.icon(onPressed: widget.onAdminLogin,
         icon: const Icon(Icons.admin_panel_settings), label: const Text('دخول الإدارة')),
