@@ -4,6 +4,7 @@ import 'admin/admin_screen.dart';
 import 'admin/admin_login_screen.dart';
 import 'screens/tournaments_page.dart';
 import 'screens/leaderboard_page.dart';
+import 'screens/teams_page.dart';
 
 const supabaseUrl = 'https://bxbmjepfqwxvibwyieyw.supabase.co';
 const supabaseKey = 'sb_publishable_mbZYLyYsM1JQBeXSmxpPxg_JGQUYuJf';
@@ -67,6 +68,7 @@ class _S7HomeState extends State<S7Home> {
       HomePage(arabic: arabic),
       const TournamentsPage(),
       const LeaderboardPage(),
+      const TeamsPage(),
       ProfilePage(onAdminLogin: openAdminLogin, onAuthChanged: checkAdmin),
       if (isAdmin) const AdminScreen(),
     ];
@@ -74,6 +76,7 @@ class _S7HomeState extends State<S7Home> {
       NavigationDestination(icon: const Icon(Icons.home_outlined), label: tr('الرئيسية','Home')),
       NavigationDestination(icon: const Icon(Icons.emoji_events_outlined), label: tr('البطولات','Tournaments')),
       NavigationDestination(icon: const Icon(Icons.leaderboard_outlined), label: tr('التصنيف','Ranking')),
+      NavigationDestination(icon: const Icon(Icons.groups_outlined), label: tr('الفرق','Teams')),
       NavigationDestination(icon: const Icon(Icons.person_outline), label: tr('حسابي','Profile')),
       if (isAdmin) NavigationDestination(icon: const Icon(Icons.admin_panel_settings), label: tr('الإدارة','Admin')),
     ];
