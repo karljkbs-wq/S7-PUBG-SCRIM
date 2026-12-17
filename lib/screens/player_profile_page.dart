@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -16,11 +17,30 @@ class _PlayerProfilePageState extends State<PlayerProfilePage> {
   bool saving = false;
   String error = '';
   Map<String,dynamic>? stats;
+  StreamSubscription<AuthState>? authSubscription;
 
   @override
-  void initState() { super.initState(); load(); }
+  void initState() {
+    super.initState();
+    authSubscription = client.auth.onAuthStateChange.listen((data) {
+      if (data.event == AuthChangeEvent.signedIn || data.event == AuthChangeEvent.initialSession) {
+        if (client.auth.currentUser != null) {
+          if (mounted) setState(() { loading = true; error = ''; });
+          load();
+        }
+      } else if (data.event == AuthChangeEvent.signedOut) {
+        name.clear(); pubgId.clear(); bio.clear(); stats = null;
+        if (mounted) setState(() { loading = false; error = 'سجّل الدخول أولاً'; });
+      }
+    });
+    load();
+  }
   @override
-  void dispose() { name.dispose(); pubgId.dispose(); bio.dispose(); super.dispose(); }
+  void dispose() {
+    authSubscription?.cancel();
+    name.dispose(); pubgId.dispose(); bio.dispose();
+    super.dispose();
+  }
 
   Future<void> load() async {
     final user = client.auth.currentUser;
