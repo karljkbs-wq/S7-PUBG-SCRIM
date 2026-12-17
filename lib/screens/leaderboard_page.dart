@@ -42,7 +42,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
               leading: CircleAvatar(
                 backgroundColor: const Color(0xFF9B5CFF),
                 child: Text((i + 1).toString())),
-              title: Text((teamMode ? p['team_name'] : p['player_name'] ?? 'لاعب').toString()),
+              title: Text((teamMode ? (p['team_name'] ?? 'فريق') : (p['player_name'] ?? 'لاعب')).toString()),
               subtitle: Text(teamMode ? (p['mode'] ?? '').toString() : 'PUBG ID: ' + (p['pubg_id'] ?? '-').toString()),
               trailing: Text((p[metric] ?? 0).toString(),
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
