@@ -204,8 +204,28 @@ Future<void> _register(BuildContext context, Map<String,dynamic> tournament) asy
     });
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('تم تسجيلك بالبطولة بنجاح')));
-  } catch (_) {
+  } on PostgrestException catch (error) {
+    final raw = error.message.toLowerCase();
+    String message;
+    if (error.code == '23505' || raw.contains('duplicate key') || raw.contains('unique constraint')) {
+      message = 'أنت مسجل مسبقاً في هذه البطولة.';
+    } else if (raw.contains('registration is closed')) {
+      message = 'التسجيل في هذه البطولة مغلق حالياً.';
+    } else if (raw.contains('tournament is full')) {
+      message = 'اكتملت مقاعد هذه البطولة.';
+    } else if (raw.contains('team is not complete')) {
+      message = 'الفريق غير مكتمل. أكمل أعضاء الفريق أولاً.';
+    } else if (raw.contains('only the team leader')) {
+      message = 'التسجيل متاح لقائد الفريق فقط.';
+    } else if (raw.contains('team mode does not match')) {
+      message = 'نمط الفريق لا يطابق نمط البطولة.';
+    } else {
+      message = 'خطأ من قاعدة البيانات: ${error.message}';
+    }
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تعذر التسجيل. قد تكون مسجلاً مسبقاً أو البطولة مغلقة.')));
+      SnackBar(content: Text(message)));
+  } catch (error) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('تعذر إكمال التسجيل: $error')));
   } finally { name.dispose(); pubg.dispose(); }
 }
