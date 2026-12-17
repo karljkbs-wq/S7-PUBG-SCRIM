@@ -19,6 +19,23 @@ jobs:
           channel: stable
       - name: Create Android project
         run: flutter create . --platforms=android
+      - name: Ensure Android network permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          permissions = [
+              'android.permission.INTERNET',
+              'android.permission.ACCESS_NETWORK_STATE',
+          ]
+          for permission in permissions:
+              tag = f'<uses-permission android:name="{permission}" />'
+              if permission not in s:
+                  s = s.replace('<application', f'    {tag}\\n    <application', 1)
+          p.write_text(s)
+          print(s)
+          PY
       - name: Verify Flutter source files
         run: |
           test -f lib/main.dart
