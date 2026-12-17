@@ -1,8 +1,24 @@
 
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'admin/admin_screen.dart';
 
-void main() => runApp(const S7App());
+const supabaseUrl = 'https://bxbmjepfqwxvibwyieyw.supabase.co';
+
+// ضع Publishable Key هنا لاحقاً من إعدادات Supabase.
+// لا تضع service_role أو secret key داخل التطبيق.
+const supabaseKey = 'YOUR_PUBLISHABLE_KEY';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Supabase.initialize(
+    url: supabaseUrl,
+    anonKey: supabaseKey,
+  );
+
+  runApp(const S7App());
+}
 
 const purple = Color(0xFF9B5CFF);
 const bg = Color(0xFF0B0714);
