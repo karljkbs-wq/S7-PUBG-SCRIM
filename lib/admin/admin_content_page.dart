@@ -15,8 +15,9 @@ class _AdminContentPageState extends State<AdminContentPage>{
       segments:const [
         ButtonSegment(value:0,label:Text('الأخبار والإعلانات')),
         ButtonSegment(value:1,label:Text('الدعم الفني')),
+        ButtonSegment(value:2,label:Text('الإشعارات')),
       ],selected:{section},onSelectionChanged:(v)=>setState(()=>section=v.first))),
-    Expanded(child:section==0?_AdminNews(client:client):_AdminTickets(client:client)),
+    Expanded(child:section==0?_AdminNews(client:client):section==1?_AdminTickets(client:client):_AdminNotifications(client:client)),
   ]);
 }
 class _AdminNews extends StatefulWidget{
@@ -106,4 +107,38 @@ class _AdminTickets extends StatelessWidget{
         },
       ))).toList());
     });
+}
+
+class _AdminNotifications extends StatefulWidget{
+  final SupabaseClient client;
+  const _AdminNotifications({required this.client});
+  @override
+  State<_AdminNotifications> createState()=>_AdminNotificationsState();
+}
+class _AdminNotificationsState extends State<_AdminNotifications>{
+  Future<void> add()async{
+    final title=TextEditingController(),body=TextEditingController();
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('إرسال إشعار عام'),
+      content:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextField(controller:title,decoration:const InputDecoration(labelText:'عنوان الإشعار')),
+        TextField(controller:body,maxLines:3,decoration:const InputDecoration(labelText:'نص الإشعار')),
+      ]),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('إلغاء')),
+        ElevatedButton(onPressed:()=>Navigator.pop(ctx,title.text.trim().isNotEmpty&&body.text.trim().isNotEmpty),child:const Text('إرسال'))],
+    ));
+    if(ok==true){
+      try{
+        await widget.client.from('notifications').insert({'user_id':null,'title':title.text.trim(),'body':body.text.trim()});
+        if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم إرسال الإشعار لجميع اللاعبين')));
+        if(mounted)setState((){});
+      }catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر إرسال الإشعار')));}
+    }
+    title.dispose();body.dispose();
+  }
+  @override
+  Widget build(BuildContext context)=>Column(children:[
+    Padding(padding:const EdgeInsets.all(12),child:ElevatedButton.icon(onPressed:add,icon:const Icon(Icons.notifications_active),label:const Text('إرسال إشعار للجميع'))),
+    const Expanded(child:Center(child:Text('الإشعارات العامة تظهر للاعبين في صفحة المجتمع.'))),
+  ]);
 }

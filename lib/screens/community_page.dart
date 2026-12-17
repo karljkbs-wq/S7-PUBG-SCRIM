@@ -54,7 +54,7 @@ class _NotificationsList extends StatelessWidget {
     final user=client.auth.currentUser;
     if(user==null)return const Center(child:Text('سجّل الدخول لعرض إشعاراتك.'));
     return FutureBuilder<List<Map<String,dynamic>>>(
-      future:client.from('notifications').select().eq('user_id',user.id).order('created_at',ascending:false).limit(50),
+      future:client.from('notifications').select().or('user_id.eq.${user.id},user_id.is.null').order('created_at',ascending:false).limit(50),
       builder:(context,s){
         if(s.hasError)return const Center(child:Text('تعذر تحميل الإشعارات.'));
         if(!s.hasData)return const Center(child:CircularProgressIndicator());
@@ -63,7 +63,7 @@ class _NotificationsList extends StatelessWidget {
           leading:Icon(r['is_read']==true?Icons.notifications_none:Icons.notifications_active),
           title:Text((r['title']??'').toString()),
           subtitle:Text((r['body']??'').toString()),
-          onTap:()=>client.from('notifications').update({'is_read':true}).eq('id',r['id']),
+          onTap: r['user_id']==null ? null : ()=>client.from('notifications').update({'is_read':true}).eq('id',r['id']),
         )).toList());
       });
   }

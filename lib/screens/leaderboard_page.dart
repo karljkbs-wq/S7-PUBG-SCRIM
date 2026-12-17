@@ -8,12 +8,16 @@ class LeaderboardPage extends StatefulWidget {
 }
 class _LeaderboardPageState extends State<LeaderboardPage> {
   String metric = 'kills';
+  bool teamMode = false;
   Future<List<Map<String,dynamic>>> load() async =>
-    await Supabase.instance.client.from('leaderboard').select()
+    await Supabase.instance.client.from(teamMode ? 'team_leaderboard' : 'leaderboard').select()
       .order(metric, ascending: false).limit(100);
 
   @override
   Widget build(BuildContext context) => Column(children: [
+    Padding(padding: const EdgeInsets.only(top:10,left:12,right:12), child: SegmentedButton<bool>(
+      segments: const [ButtonSegment(value:false,label:Text('اللاعبون')),ButtonSegment(value:true,label:Text('الفرق'))],
+      selected: {teamMode}, onSelectionChanged: (v) => setState(() => teamMode = v.first))),
     Padding(padding: const EdgeInsets.all(12), child: SegmentedButton<String>(
       segments: const [
         ButtonSegment(value:'kills', label:Text('القتلات'), icon:Icon(Icons.whatshot)),
@@ -24,7 +28,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
       onSelectionChanged: (v) => setState(() => metric = v.first),
     )),
     Expanded(child: FutureBuilder<List<Map<String,dynamic>>>(
-      key: ValueKey(metric),
+      key: ValueKey('$teamMode-$metric'),
       future: load(),
       builder: (context, s) {
         if (s.hasError) return const Center(child: Text('تعذر تحميل التصنيف. نفّذ ملف قاعدة البيانات.'));
@@ -38,8 +42,8 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
               leading: CircleAvatar(
                 backgroundColor: const Color(0xFF9B5CFF),
                 child: Text((i + 1).toString())),
-              title: Text((p['player_name'] ?? 'لاعب').toString()),
-              subtitle: Text('PUBG ID: ' + (p['pubg_id'] ?? '-').toString()),
+              title: Text((teamMode ? p['team_name'] : p['player_name'] ?? 'لاعب').toString()),
+              subtitle: Text(teamMode ? (p['mode'] ?? '').toString() : 'PUBG ID: ' + (p['pubg_id'] ?? '-').toString()),
               trailing: Text((p[metric] ?? 0).toString(),
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
             ));

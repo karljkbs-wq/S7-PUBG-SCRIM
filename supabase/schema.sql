@@ -163,7 +163,7 @@ using (user_id=auth.uid() or exists(select 1 from public.teams t where t.id=team
 
 drop policy if exists registrations_read_own_or_admin on public.tournament_registrations;
 create policy registrations_read_own_or_admin on public.tournament_registrations for select to authenticated
-using (user_id=auth.uid() or exists(select 1 from public.admins a where a.user_id=auth.uid()));
+using (user_id=auth.uid() or user_id is null or exists(select 1 from public.admins a where a.user_id=auth.uid()));
 drop policy if exists registrations_insert_self on public.tournament_registrations;
 create policy registrations_insert_self on public.tournament_registrations for insert to authenticated with check (user_id=auth.uid());
 drop policy if exists registrations_admin_all on public.tournament_registrations;
