@@ -8,6 +8,8 @@ import 'screens/leaderboard_page.dart';
 import 'screens/teams_page.dart';
 import 'screens/community_page.dart';
 import 'screens/player_profile_page.dart';
+import 'screens/notifications_page.dart';
+import 'screens/settings_page.dart';
 
 const supabaseUrl = 'https://bxbmjepfqwxvibwyieyw.supabase.co';
 const supabaseKey = 'sb_publishable_mbZYLyYsM1JQBeXSmxpPxg_JGQUYuJf';
@@ -101,18 +103,20 @@ class _S7HomeState extends State<S7Home> {
   Future<void> openAdminLogin() async {
     final ok = await Navigator.push<bool>(context,
       MaterialPageRoute(builder: (_) => const AdminLoginScreen()));
-    if (ok == true) { await checkAdmin(); if (mounted) setState(() => tab = 6); }
+    if (ok == true) { await checkAdmin(); if (mounted) setState(() => tab = 8); }
   }
 
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
-      HomePage(arabic: arabic),
+      HomePage(arabic: arabic, onNotifications: () => setState(() => tab = 6)),
       const TournamentsPage(),
       const LeaderboardPage(),
       const TeamsPage(),
       const CommunityPage(),
       ProfilePage(onAdminLogin: openAdminLogin, onAuthChanged: checkAdmin),
+      const NotificationsPage(),
+      SettingsPage(arabic: arabic, onLanguageChanged: (value) => setState(() => arabic = value)),
       if (isAdmin) const AdminScreen(),
     ];
     final destinations = <NavigationDestination>[
@@ -122,6 +126,8 @@ class _S7HomeState extends State<S7Home> {
       NavigationDestination(icon: const Icon(Icons.groups_outlined), label: tr('الفرق','Teams')),
       NavigationDestination(icon: const Icon(Icons.campaign_outlined), label: tr('المجتمع','Community')),
       NavigationDestination(icon: const Icon(Icons.person_outline), label: tr('حسابي','Profile')),
+      NavigationDestination(icon: const Icon(Icons.notifications_none), label: tr('الإشعارات','Alerts')),
+      NavigationDestination(icon: const Icon(Icons.settings_outlined), label: tr('الإعدادات','Settings')),
       if (isAdmin) NavigationDestination(icon: const Icon(Icons.admin_panel_settings), label: tr('الإدارة','Admin')),
     ];
     if (tab >= pages.length) tab = 0;
@@ -141,7 +147,8 @@ class _S7HomeState extends State<S7Home> {
 
 class HomePage extends StatelessWidget {
   final bool arabic;
-  const HomePage({super.key, required this.arabic});
+  final VoidCallback onNotifications;
+  const HomePage({super.key, required this.arabic, required this.onNotifications});
   @override
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -164,7 +171,7 @@ class HomePage extends StatelessWidget {
           decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(13)),
           child: IconButton(
             tooltip: arabic ? 'الإشعارات' : 'Notifications',
-            onPressed: () {},
+            onPressed: onNotifications,
             icon: const Icon(Icons.notifications_none, color: Color(0xFFFFC928)),
           ),
         ),
