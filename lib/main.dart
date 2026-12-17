@@ -1,157 +1,194 @@
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'admin/admin_screen.dart';
 import 'admin/admin_login_screen.dart';
+import 'screens/tournaments_page.dart';
+import 'screens/leaderboard_page.dart';
 
 const supabaseUrl = 'https://bxbmjepfqwxvibwyieyw.supabase.co';
-
-// احتفظ بمفتاح Publishable الأصلي الذي وضعته سابقاً.
 const supabaseKey = 'sb_publishable_mbZYLyYsM1JQBeXSmxpPxg_JGQUYuJf';
-
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-
-  await Supabase.initialize(
-    url: supabaseUrl,
-    anonKey: supabaseKey,
-  );
-
-  runApp(const S7App());
-}
-
 const purple = Color(0xFF9B5CFF);
 const bg = Color(0xFF0B0714);
 const panel = Color(0xFF1B1230);
 
-class S7App extends StatefulWidget {
-  const S7App({super.key});
-
-  @override
-  State<S7App> createState() => _S7AppState();
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Supabase.initialize(url: supabaseUrl, anonKey: supabaseKey);
+  runApp(const S7App());
 }
 
-class _S7AppState extends State<S7App> {
-  int tab = 0;
-  bool isArabic = true;
-  bool isAdmin = false;
-
-  String t(String ar, String en) => isArabic ? ar : en;
-
+class S7App extends StatelessWidget {
+  const S7App({super.key});
   @override
-  void initState() {
-    super.initState();
-    checkAdmin();
-  }
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    title: 'S7 SCRIM M7MD',
+    theme: ThemeData.dark().copyWith(
+      scaffoldBackgroundColor: bg,
+      colorScheme: const ColorScheme.dark(primary: purple),
+      appBarTheme: const AppBarTheme(backgroundColor: panel),
+    ),
+    home: const S7Home(),
+  );
+}
+
+class S7Home extends StatefulWidget {
+  const S7Home({super.key});
+  @override
+  State<S7Home> createState() => _S7HomeState();
+}
+class _S7HomeState extends State<S7Home> {
+  int tab = 0;
+  bool isAdmin = false;
+  bool arabic = true;
+  String tr(String ar, String en) => arabic ? ar : en;
 
   Future<void> checkAdmin() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) { if (mounted) setState(() => isAdmin = false); return; }
     try {
-      final user = Supabase.instance.client.auth.currentUser;
-
-      if (user == null) return;
-
-      final result = await Supabase.instance.client
-          .from('admins')
-          .select('user_id')
-          .eq('user_id', user.id)
-          .maybeSingle();
-
-      if (!mounted) return;
-
-      setState(() {
-        isAdmin = result != null;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => isAdmin = false);
-    }
+      final row = await Supabase.instance.client.from('admins')
+        .select('user_id').eq('user_id', user.id).maybeSingle();
+      if (mounted) setState(() => isAdmin = row != null);
+    } catch (_) { if (mounted) setState(() => isAdmin = false); }
   }
+  @override
+  void initState() { super.initState(); checkAdmin(); }
 
   Future<void> openAdminLogin() async {
-    final result = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const AdminLoginScreen(),
-      ),
-    );
-
-    if (result == true) {
-      await checkAdmin();
-
-      if (mounted && isAdmin) {
-        setState(() => tab = 3);
-      }
-    }
+    final ok = await Navigator.push<bool>(context,
+      MaterialPageRoute(builder: (_) => const AdminLoginScreen()));
+    if (ok == true) { await checkAdmin(); if (mounted) setState(() => tab = 4); }
   }
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      Center(child: Text(t('الرئيسية', 'Home'))),
-      Center(child: Text(t('البطولات', 'Tournaments'))),
-      Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(t('الملف الشخصي', 'Profile')),
-          const SizedBox(height: 20),
-          ElevatedButton.icon(
-            onPressed: openAdminLogin,
-            icon: const Icon(Icons.admin_panel_settings),
-            label: Text(t('دخول الإدارة', 'Admin Login')),
-          ),
-        ],
-      ),
+    final pages = <Widget>[
+      HomePage(arabic: arabic),
+      const TournamentsPage(),
+      const LeaderboardPage(),
+      ProfilePage(onAdminLogin: openAdminLogin, onAuthChanged: checkAdmin),
+      if (isAdmin) const AdminScreen(),
     ];
-
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'S7 SCRIM M7MD',
-      theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: bg,
-        colorScheme: const ColorScheme.dark(primary: purple),
-      ),
-      home: Scaffold(
-        appBar: AppBar(
-          title: const Text('S7 SCRIM M7MD'),
-          backgroundColor: panel,
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.language),
-              onPressed: () {
-                setState(() => isArabic = !isArabic);
-              },
-            ),
-          ],
-        ),
-        body: tab == 3 && isAdmin
-            ? const AdminScreen()
-            : pages[tab == 3 ? 2 : tab],
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: tab,
-          onDestinationSelected: (index) {
-            setState(() => tab = index);
-          },
-          destinations: [
-            NavigationDestination(
-              icon: const Icon(Icons.home),
-              label: t('الرئيسية', 'Home'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.emoji_events),
-              label: t('البطولات', 'Tournaments'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.person),
-              label: t('حسابي', 'Profile'),
-            ),
-            if (isAdmin)
-              NavigationDestination(
-                icon: const Icon(Icons.admin_panel_settings),
-                label: t('الأدمن', 'Admin'),
-              ),
-          ],
-        ),
-      ),
+    final destinations = <NavigationDestination>[
+      NavigationDestination(icon: const Icon(Icons.home_outlined), label: tr('الرئيسية','Home')),
+      NavigationDestination(icon: const Icon(Icons.emoji_events_outlined), label: tr('البطولات','Tournaments')),
+      NavigationDestination(icon: const Icon(Icons.leaderboard_outlined), label: tr('التصنيف','Ranking')),
+      NavigationDestination(icon: const Icon(Icons.person_outline), label: tr('حسابي','Profile')),
+      if (isAdmin) NavigationDestination(icon: const Icon(Icons.admin_panel_settings), label: tr('الإدارة','Admin')),
+    ];
+    if (tab >= pages.length) tab = 0;
+    return Scaffold(
+      appBar: AppBar(title: const Text('S7 SCRIM M7MD'),
+        actions: [IconButton(icon: const Icon(Icons.language),
+          onPressed: () => setState(() => arabic = !arabic))]),
+      body: IndexedStack(index: tab, children: pages),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: tab,
+        onDestinationSelected: (i) => setState(() => tab = i),
+        destinations: destinations),
     );
+  }
+}
+
+class HomePage extends StatelessWidget {
+  final bool arabic;
+  const HomePage({super.key, required this.arabic});
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(18), children: [
+    Container(padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [Color(0xFF452078), Color(0xFF211339)]),
+        borderRadius: BorderRadius.circular(20)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('S7 SCRIM M7MD', style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        Text(arabic ? 'منصتك لتنظيم بطولات ببجي موبايل' : 'Your PUBG Mobile tournament hub'),
+        const SizedBox(height: 16),
+        const Row(children: [
+          Expanded(child: _HomeFeature(Icons.emoji_events, 'TOURNAMENTS')),
+          Expanded(child: _HomeFeature(Icons.groups, 'TEAMS')),
+          Expanded(child: _HomeFeature(Icons.leaderboard, 'TOP 100')),
+        ]),
+      ])),
+    const SizedBox(height: 20),
+    Text(arabic ? 'أحدث البطولات' : 'Latest tournaments',
+      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+    const SizedBox(height: 8),
+    const TournamentsPreview(),
+  ]);
+}
+
+class _HomeFeature extends StatelessWidget {
+  final IconData icon; final String label;
+  const _HomeFeature(this.icon, this.label);
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    Icon(icon, size: 28, color: Colors.white), const SizedBox(height: 5),
+    Text(label, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold)),
+  ]);
+}
+
+class ProfilePage extends StatefulWidget {
+  final Future<void> Function() onAdminLogin;
+  final Future<void> Function() onAuthChanged;
+  const ProfilePage({super.key, required this.onAdminLogin, required this.onAuthChanged});
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+class _ProfilePageState extends State<ProfilePage> {
+  final email = TextEditingController();
+  final password = TextEditingController();
+  bool signup = false, busy = false;
+  String message = '';
+  @override
+  void dispose() { email.dispose(); password.dispose(); super.dispose(); }
+
+  Future<void> authenticate() async {
+    setState(() { busy = true; message = ''; });
+    try {
+      final auth = Supabase.instance.client.auth;
+      if (signup) {
+        await auth.signUp(email: email.text.trim(), password: password.text);
+        message = 'تم إنشاء الحساب. قد تحتاج إلى تأكيد البريد الإلكتروني.';
+      } else {
+        await auth.signInWithPassword(email: email.text.trim(), password: password.text);
+        message = 'تم تسجيل الدخول بنجاح.';
+      }
+      await widget.onAuthChanged();
+    } catch (_) { message = 'تعذر إكمال العملية. تحقق من البريد وكلمة المرور.'; }
+    if (mounted) setState(() => busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = Supabase.instance.client.auth.currentUser;
+    return ListView(padding: const EdgeInsets.all(20), children: [
+      const Icon(Icons.account_circle, size: 78, color: purple),
+      Center(child: Text(user?.email ?? 'حساب اللاعب',
+        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold))),
+      const SizedBox(height: 20),
+      if (user == null) ...[
+        TextField(controller: email, keyboardType: TextInputType.emailAddress,
+          decoration: const InputDecoration(labelText: 'البريد الإلكتروني')),
+        const SizedBox(height: 12),
+        TextField(controller: password, obscureText: true,
+          decoration: const InputDecoration(labelText: 'كلمة المرور')),
+        const SizedBox(height: 12),
+        ElevatedButton(onPressed: busy ? null : authenticate,
+          child: Text(busy ? 'يرجى الانتظار...' : signup ? 'إنشاء حساب لاعب' : 'تسجيل الدخول')),
+        TextButton(onPressed: () => setState(() => signup = !signup),
+          child: Text(signup ? 'لديك حساب؟ تسجيل الدخول' : 'إنشاء حساب جديد')),
+      ] else
+        ElevatedButton.icon(onPressed: () async {
+          await Supabase.instance.client.auth.signOut();
+          await widget.onAuthChanged();
+          if (mounted) setState(() {});
+        }, icon: const Icon(Icons.logout), label: const Text('تسجيل الخروج')),
+      if (message.isNotEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(message)),
+      const Divider(height: 32),
+      OutlinedButton.icon(onPressed: widget.onAdminLogin,
+        icon: const Icon(Icons.admin_panel_settings), label: const Text('دخول الإدارة')),
+    ]);
   }
 }
