@@ -95,7 +95,22 @@ Future<void> _register(BuildContext context, Map<String,dynamic> tournament) asy
   }
   final name = TextEditingController();
   final pubg = TextEditingController();
-  final team = TextEditingController();
+  String? teamId;
+  String? teamName;
+  if ((tournament['mode'] ?? 'SOLO').toString() != 'SOLO') {
+    try {
+      final membership = await client.from('team_members')
+        .select('team_id,role,teams(name,mode)').eq('user_id',user.id).maybeSingle();
+      if (membership == null) throw Exception('NO_TEAM');
+      final team = Map<String,dynamic>.from(membership['teams'] as Map);
+      if (team['mode'] != tournament['mode'] || membership['role'] != 'leader') throw Exception('WRONG_TEAM');
+      teamId = membership['team_id'].toString();
+      teamName = (team['name'] ?? '').toString();
+    } catch (_) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('بطولة ${tournament['mode']}: لازم تكون قائد فريق مكتمل من نفس النمط.')));
+      name.dispose(); pubg.dispose(); return;
+    }
+  }
   final formKey = GlobalKey<FormState>();
   final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
     title: const Text('التسجيل بالبطولة'),
@@ -105,7 +120,7 @@ Future<void> _register(BuildContext context, Map<String,dynamic> tournament) asy
           validator: (v) => v == null || v.trim().isEmpty ? 'مطلوب' : null),
         TextFormField(controller: pubg, decoration: const InputDecoration(labelText: 'PUBG ID'),
           validator: (v) => v == null || v.trim().isEmpty ? 'مطلوب' : null),
-        TextFormField(controller: team, decoration: const InputDecoration(labelText: 'اسم الفريق (DUO / SQUAD)')),
+        if (teamName != null) Text('الفريق المسجل: $teamName'),
       ],
     ))),
     actions: [
@@ -114,19 +129,20 @@ Future<void> _register(BuildContext context, Map<String,dynamic> tournament) asy
         child: const Text('تأكيد')),
     ],
   ));
-  if (ok != true) { name.dispose(); pubg.dispose(); team.dispose(); return; }
+  if (ok != true) { name.dispose(); pubg.dispose(); return; }
   try {
     await client.from('tournament_registrations').insert({
       'tournament_id': tournament['id'],
       'user_id': user.id,
       'player_name': name.text.trim(),
       'pubg_id': pubg.text.trim(),
-      'team_name': team.text.trim().isEmpty ? null : team.text.trim(),
+      'team_id': teamId,
+      'team_name': teamName,
     });
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('تم تسجيلك بالبطولة بنجاح')));
   } catch (_) {
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('تعذر التسجيل. قد تكون مسجلاً مسبقاً أو البطولة مغلقة.')));
-  } finally { name.dispose(); pubg.dispose(); team.dispose(); }
+  } finally { name.dispose(); pubg.dispose(); }
 }

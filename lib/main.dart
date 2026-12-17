@@ -5,6 +5,8 @@ import 'admin/admin_login_screen.dart';
 import 'screens/tournaments_page.dart';
 import 'screens/leaderboard_page.dart';
 import 'screens/teams_page.dart';
+import 'screens/community_page.dart';
+import 'screens/player_profile_page.dart';
 
 const supabaseUrl = 'https://bxbmjepfqwxvibwyieyw.supabase.co';
 const supabaseKey = 'sb_publishable_mbZYLyYsM1JQBeXSmxpPxg_JGQUYuJf';
@@ -59,7 +61,7 @@ class _S7HomeState extends State<S7Home> {
   Future<void> openAdminLogin() async {
     final ok = await Navigator.push<bool>(context,
       MaterialPageRoute(builder: (_) => const AdminLoginScreen()));
-    if (ok == true) { await checkAdmin(); if (mounted) setState(() => tab = 5); }
+    if (ok == true) { await checkAdmin(); if (mounted) setState(() => tab = 6); }
   }
 
   @override
@@ -69,6 +71,7 @@ class _S7HomeState extends State<S7Home> {
       const TournamentsPage(),
       const LeaderboardPage(),
       const TeamsPage(),
+      const CommunityPage(),
       ProfilePage(onAdminLogin: openAdminLogin, onAuthChanged: checkAdmin),
       if (isAdmin) const AdminScreen(),
     ];
@@ -77,6 +80,7 @@ class _S7HomeState extends State<S7Home> {
       NavigationDestination(icon: const Icon(Icons.emoji_events_outlined), label: tr('البطولات','Tournaments')),
       NavigationDestination(icon: const Icon(Icons.leaderboard_outlined), label: tr('التصنيف','Ranking')),
       NavigationDestination(icon: const Icon(Icons.groups_outlined), label: tr('الفرق','Teams')),
+      NavigationDestination(icon: const Icon(Icons.campaign_outlined), label: tr('المجتمع','Community')),
       NavigationDestination(icon: const Icon(Icons.person_outline), label: tr('حسابي','Profile')),
       if (isAdmin) NavigationDestination(icon: const Icon(Icons.admin_panel_settings), label: tr('الإدارة','Admin')),
     ];
@@ -188,6 +192,7 @@ class _ProfilePageState extends State<ProfilePage> {
           await widget.onAuthChanged();
           if (mounted) setState(() {});
         }, icon: const Icon(Icons.logout), label: const Text('تسجيل الخروج')),
+      if (user != null) SizedBox(height: 420, child: PlayerProfilePage()),
       if (message.isNotEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(message)),
       const Divider(height: 32),
       OutlinedButton.icon(onPressed: widget.onAdminLogin,
