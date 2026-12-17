@@ -231,6 +231,7 @@ class _ProfilePageState extends State<ProfilePage> {
         final response = await auth.signUp(
           email: emailValue,
           password: passwordValue,
+          emailRedirectTo: 'com.s7scrim.m7md://login-callback/',
         );
         if (response.user == null) {
           message = 'لم يكتمل إنشاء الحساب. حاول مرة أخرى.';
