@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'admin/admin_screen.dart';
@@ -223,7 +224,7 @@ class _AdminGateState extends State<AdminGate> {
                   height: 48,
                   child: OutlinedButton.icon(
                     onPressed: busy ? null : loginWithDiscord,
-                    icon: const Icon(Icons.discord),
+                    icon: const Icon(Icons.login),
                     label: const Text('تسجيل الدخول بواسطة Discord'),
                   ),
                 ),
