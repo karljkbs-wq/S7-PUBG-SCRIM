@@ -50,23 +50,24 @@ class _NotificationsList extends StatelessWidget {
   final SupabaseClient client;
   const _NotificationsList({required this.client});
   @override
-  Widget build(BuildContext context){
-    final user=client.auth.currentUser;
-    if(user==null)return const Center(child:Text('سجّل الدخول لعرض إشعاراتك.'));
-    return FutureBuilder<List<Map<String,dynamic>>>(
-      future:client.from('notifications').select().or('user_id.eq.${user.id},user_id.is.null').order('created_at',ascending:false).limit(50),
-      builder:(context,s){
-        if(s.hasError)return const Center(child:Text('تعذر تحميل الإشعارات.'));
-        if(!s.hasData)return const Center(child:CircularProgressIndicator());
-        if(s.data!.isEmpty)return const Center(child:Text('ما عندك إشعارات حالياً.'));
-        return ListView(padding:const EdgeInsets.all(12),children:s.data!.map((r)=>Container(margin:const EdgeInsets.only(bottom:8),decoration:BoxDecoration(color:const Color(0xFF1B1230),borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFF392653))),child:ListTile(
-          leading:Icon(r['is_read']==true?Icons.notifications_none:Icons.notifications_active),
+  Widget build(BuildContext context) => FutureBuilder<List<Map<String,dynamic>>>(
+    future: client.from('notifications').select('id,title,body,type,created_at')
+      .eq('is_active', true).order('created_at', ascending:false).limit(50),
+    builder: (context,s) {
+      if(s.hasError) return const Center(child:Text('تعذر تحميل الإشعارات.'));
+      if(!s.hasData) return const Center(child:CircularProgressIndicator());
+      if(s.data!.isEmpty) return const Center(child:Text('ماكو إشعارات حالياً.'));
+      return ListView(padding:const EdgeInsets.all(12),children:s.data!.map((r)=>Container(
+        margin:const EdgeInsets.only(bottom:8),
+        decoration:BoxDecoration(color:const Color(0xFF1B1230),borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFF392653))),
+        child:ListTile(
+          leading:const Icon(Icons.notifications_active,color:Color(0xFFFFC928)),
           title:Text((r['title']??'').toString()),
           subtitle:Text((r['body']??'').toString()),
-          onTap: r['user_id']==null ? null : ()=>client.from('notifications').update({'is_read':true}).eq('id',r['id']),
-        )).toList());
-      });
-  }
+        ),
+      )).toList());
+    },
+  );
 }
 
 class _SupportList extends StatefulWidget {
