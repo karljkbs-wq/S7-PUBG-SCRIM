@@ -59,7 +59,7 @@ class _NotificationsList extends StatelessWidget {
         if(s.hasError)return const Center(child:Text('تعذر تحميل الإشعارات.'));
         if(!s.hasData)return const Center(child:CircularProgressIndicator());
         if(s.data!.isEmpty)return const Center(child:Text('ما عندك إشعارات حالياً.'));
-        return ListView(children:s.data!.map((r)=>ListTile(
+        return ListView(padding:const EdgeInsets.all(12),children:s.data!.map((r)=>Container(margin:const EdgeInsets.only(bottom:8),decoration:BoxDecoration(color:const Color(0xFF1B1230),borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFF392653))),child:ListTile(
           leading:Icon(r['is_read']==true?Icons.notifications_none:Icons.notifications_active),
           title:Text((r['title']??'').toString()),
           subtitle:Text((r['body']??'').toString()),
