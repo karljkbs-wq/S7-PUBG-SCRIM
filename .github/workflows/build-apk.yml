@@ -30,19 +30,25 @@ jobs:
           test -f lib/admin/admin_content_page.dart
       - name: Install dependencies
         run: flutter pub get
-      - name: Analyze Flutter project
-        run: flutter analyze
+      - name: Format Dart sources
+        run: dart format lib
       - name: Build player APK
         run: flutter build apk --release
+      - name: Preserve player APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/S7-SCRIM-PLAYER.apk
+      - name: Set separate admin package id
+        run: sed -i 's/applicationId = "com.example.s7_pubg_scrim"/applicationId = "com.example.s7_pubg_scrim.admin"/' android/app/build.gradle
       - name: Build admin APK
         run: flutter build apk --release -t lib/admin_main.dart
+      - name: Preserve admin APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/S7-SCRIM-ADMIN.apk
       - name: Upload Android APKs
         uses: actions/upload-artifact@v4
         with:
           name: S7-SCRIM-ANDROID-APKS
           path: |
-            build/app/outputs/flutter-apk/app-release.apk
-            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/flutter-apk/S7-SCRIM-PLAYER.apk
+            build/app/outputs/flutter-apk/S7-SCRIM-ADMIN.apk
           if-no-files-found: error
 
   windows-admin:

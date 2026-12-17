@@ -179,8 +179,7 @@ using (exists(select 1 from public.admins a where a.user_id=auth.uid()))
 with check (exists(select 1 from public.admins a where a.user_id=auth.uid()));
 
 drop policy if exists news_public_read on public.news_posts;
-create policy news_public_read on public.news_posts for select to anon,authenticated using
-(is_published or exists(select 1 from public.admins a where a.user_id=auth.uid()));
+create policy news_public_read on public.news_posts for select to anon,authenticated using (is_published);
 drop policy if exists news_admin_all on public.news_posts;
 create policy news_admin_all on public.news_posts for all to authenticated
 using (exists(select 1 from public.admins a where a.user_id=auth.uid()))

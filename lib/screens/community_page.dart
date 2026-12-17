@@ -36,7 +36,10 @@ class _NewsList extends StatelessWidget {
       if(s.data!.isEmpty)return const Center(child:Text('لا توجد أخبار منشورة.'));
       return ListView(padding:const EdgeInsets.all(12),children:s.data!.map((r)=>Card(
         color:const Color(0xFF1B1230),child:ListTile(
-          leading:const Icon(Icons.campaign,color:Color(0xFF9B5CFF)),
+          leading:(r['image_url']??'').toString().isEmpty
+            ? const Icon(Icons.campaign,color:Color(0xFF9B5CFF))
+            : Image.network((r['image_url']).toString(),width:54,height:54,fit:BoxFit.cover,
+                errorBuilder:(context,error,stack)=>const Icon(Icons.campaign,color:Color(0xFF9B5CFF))),
           title:Text((r['title']??'').toString()),
           subtitle:Text((r['body']??'').toString()),
         ))).toList());
