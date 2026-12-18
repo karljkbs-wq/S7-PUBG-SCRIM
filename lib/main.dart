@@ -19,7 +19,12 @@ const panel = Color(0xFF1B1230);
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(url: supabaseUrl, anonKey: supabaseKey);
-  await S7PushNotifications.initialize();
+  try {
+    await S7PushNotifications.initialize();
+  } catch (error, stackTrace) {
+    debugPrint('Push notifications initialization failed: $error');
+    debugPrintStack(stackTrace: stackTrace);
+  }
   runApp(const S7App());
 }
 
