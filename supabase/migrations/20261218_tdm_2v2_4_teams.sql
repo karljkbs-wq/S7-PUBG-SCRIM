@@ -1,6 +1,11 @@
 -- TDM 2V2: four DUO teams, two semifinals and one final.
 begin;
 
+-- The tournaments table must accept TDM as a distinct tournament mode.
+alter table public.tournaments drop constraint if exists tournaments_mode_check;
+alter table public.tournaments add constraint tournaments_mode_check
+  check (mode in ('SOLO','DUO','SQUAD','TDM'));
+
 create table if not exists public.tdm_2v2_bracket_matches (
   id uuid primary key default gen_random_uuid(),
   tournament_id uuid not null references public.tournaments(id) on delete cascade,
@@ -100,12 +105,26 @@ begin
   if not exists(select 1 from public.tournaments where id=p_tournament_id and mode='TDM' and slots=4) then
     raise exception 'A TDM 2V2 tournament with four team slots is required';
   end if;
-  select array_agg(team_id order by created_at,team_id),count(*)
+  select array_agg(x.team_id order by x.first_at,x.team_id),count(*)
     into registered_teams,team_count
-  from public.tournament_registrations
-  where tournament_id=p_tournament_id and team_id is not null;
+  from (
+    select team_id,min(created_at) as first_at
+    from public.tournament_registrations
+    where tournament_id=p_tournament_id and team_id is not null
+    group by team_id
+  ) x;
   if team_count <> 4 or cardinality(registered_teams) <> 4 then
-    raise exception 'Exactly four registered DUO teams are required';
+    raise exception 'Exactly four different DUO teams are required';
+  end if;
+  if exists (
+    select 1 from unnest(registered_teams) as registered(team_id)
+    where not exists (
+      select 1 from public.teams t
+      where t.id=registered.team_id and t.mode='DUO'
+        and (select count(*) from public.team_members tm where tm.team_id=t.id)=2
+    )
+  ) then
+    raise exception 'Every registered team must be a complete DUO';
   end if;
   if exists(select 1 from public.tdm_2v2_bracket_matches where tournament_id=p_tournament_id) then
     raise exception 'Bracket already generated';
