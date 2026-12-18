@@ -134,11 +134,21 @@ class TournamentCard extends StatelessWidget {
               ),
               if (!compact) Padding(
                 padding: const EdgeInsets.only(top: 12),
-                child: SizedBox(width: double.infinity, child: ElevatedButton.icon(
-                  onPressed: () => _register(context, row),
-                  icon: const Icon(Icons.how_to_reg),
-                  label: const Text('التسجيل في البطولة'),
-                )),
+                child: Column(children: [
+                  SizedBox(width: double.infinity, child: ElevatedButton.icon(
+                    onPressed: () => _register(context, row),
+                    icon: const Icon(Icons.how_to_reg),
+                    label: const Text('التسجيل في البطولة'),
+                  )),
+                  if (mode == 'TDM_1V1') ...[
+                    const SizedBox(height: 8),
+                    SizedBox(width: double.infinity, child: OutlinedButton.icon(
+                      onPressed: () => _showTdmMatch(context, row),
+                      icon: const Icon(Icons.sports_esports),
+                      label: const Text('عرض المواجهة والجولات'),
+                    )),
+                  ],
+                ]),
               ),
             ]),
           ),
@@ -160,7 +170,7 @@ Future<void> _register(BuildContext context, Map<String,dynamic> tournament) asy
   final pubg = TextEditingController();
   String? teamId;
   String? teamName;
-  if ((tournament['mode'] ?? 'SOLO').toString() != 'SOLO') {
+  if (!['SOLO', 'TDM_1V1'].contains((tournament['mode'] ?? 'SOLO').toString())) {
     try {
       final membership = await client.from('team_members')
         .select('team_id,role,teams(name,mode)').eq('user_id',user.id).maybeSingle();
@@ -208,4 +218,69 @@ Future<void> _register(BuildContext context, Map<String,dynamic> tournament) asy
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('تعذر التسجيل. قد تكون مسجلاً مسبقاً أو البطولة مغلقة.')));
   } finally { name.dispose(); pubg.dispose(); }
+}
+
+
+Future<void> _showTdmMatch(BuildContext context, Map<String, dynamic> tournament) async {
+  final client = Supabase.instance.client;
+  final user = client.auth.currentUser;
+  if (user == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('سجّل دخولك أولاً لعرض المواجهة.')));
+    return;
+  }
+  try {
+    final registration = await client.from('tournament_registrations')
+        .select('id').eq('tournament_id', tournament['id'])
+        .eq('user_id', user.id).maybeSingle();
+    if (registration == null) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('سجّل بالبطولة أولاً حتى تشوف تفاصيل المواجهة.')));
+      return;
+    }
+    final match = await client.from('tdm_matches')
+        .select('id,status,winner_registration_id,player1_registration_id,player2_registration_id,'
+            'player1:tournament_registrations!tdm_matches_player1_registration_id_fkey(player_name,pubg_id),'
+            'player2:tournament_registrations!tdm_matches_player2_registration_id_fkey(player_name,pubg_id)')
+        .eq('tournament_id', tournament['id']).maybeSingle();
+    if (match == null) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('المواجهة لم تُنشأ من الإدارة بعد.')));
+      return;
+    }
+    final rounds = await client.from('tdm_rounds').select()
+        .eq('match_id', match['id']).order('round_number');
+    if (!context.mounted) return;
+    final p1 = Map<String, dynamic>.from(match['player1'] as Map);
+    final p2 = Map<String, dynamic>.from(match['player2'] as Map);
+    final myId = registration['id'].toString();
+    final isP1 = match['player1_registration_id'].toString() == myId;
+    final myName = isP1 ? p1['player_name'] : p2['player_name'];
+    final opponent = isP1 ? p2['player_name'] : p1['player_name'];
+    await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+      title: Text('$myName ضد $opponent'),
+      content: SizedBox(width: double.maxFinite, child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('حالة المواجهة: ${match['status']}'),
+          const SizedBox(height: 8),
+          ...rounds.map((r) {
+            final a = (r['player1_score'] as num? ?? 0).toInt();
+            final b = (r['player2_score'] as num? ?? 0).toInt();
+            return Card(child: ListTile(
+              title: Text('الجولة ${r['round_number']}'),
+              subtitle: Text('Room Code: ${r['room_code'] ?? 'لم يُحدد'}'
+                  '\\nRoom ID: ${r['room_id'] ?? 'لم يُحدد'}'
+                  '\\nالنتيجة: ${isP1 ? a : b} - ${isP1 ? b : a}'),
+            ));
+          }),
+          if (match['winner_registration_id'] != null)
+            Text('انتهت المواجهة: الفائز هو ${match['winner_registration_id'].toString() == myId ? 'أنت' : 'الخصم'}'),
+        ]),
+      )),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق'))],
+    ));
+  } catch (_) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('تعذر تحميل تفاصيل المواجهة.')));
+  }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'admin_content_page.dart';
+import 'tdm_matches_page.dart';
 
 const purple = Color(0xFF9B5CFF);
 const adminBg = Color(0xFF090914);
@@ -15,7 +16,7 @@ class _AdminScreenState extends State<AdminScreen> {
   int section = 0;
   @override
   Widget build(BuildContext context) {
-    final pages = [const AdminTournaments(), const AdminRegistrations(), const AdminResults(), const AdminContentPage()];
+    final pages = [const AdminTournaments(), const AdminRegistrations(), const AdminResults(), const TdmMatchesPage(), const AdminContentPage()];
     return Scaffold(
       backgroundColor: adminBg,
       appBar: AppBar(title: const Text('S7 SCRIM M7MD ADMIN'), backgroundColor: adminPanel),
@@ -27,6 +28,7 @@ class _AdminScreenState extends State<AdminScreen> {
           NavigationDestination(icon: Icon(Icons.emoji_events), label: 'البطولات'),
           NavigationDestination(icon: Icon(Icons.people), label: 'التسجيلات'),
           NavigationDestination(icon: Icon(Icons.leaderboard), label: 'النتائج'),
+          NavigationDestination(icon: Icon(Icons.sports_esports), label: 'مواجهات TDM'),
           NavigationDestination(icon: Icon(Icons.campaign), label: 'المحتوى والدعم'),
         ]),
     );
@@ -59,14 +61,14 @@ class _AdminTournamentsState extends State<AdminTournaments> {
           DropdownButtonFormField<String>(
             value: mode,
             decoration: const InputDecoration(labelText: 'النمط'),
-            items: ['SOLO','DUO','SQUAD'].map((v) => DropdownMenuItem(value:v, child:Text(v))).toList(),
-            onChanged: (v) => setDialog(() => mode = v ?? 'SOLO')),
+            items: ['SOLO','DUO','SQUAD','TDM_1V1'].map((v) => DropdownMenuItem(value:v, child:Text(v))).toList(),
+            onChanged: (v) => setDialog(() { mode = v ?? 'SOLO'; if (mode == 'TDM_1V1') slots.text = '2'; })),
           TextField(controller: map, decoration: const InputDecoration(labelText: 'الخريطة')),
           TextField(controller: banner, decoration: const InputDecoration(labelText: 'رابط صورة البطولة (اختياري)')),
           TextField(controller: prize, keyboardType: TextInputType.number,
             decoration: const InputDecoration(labelText: 'مجموع الجوائز')),
-          TextField(controller: slots, keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'عدد المقاعد')),
+          TextField(controller: slots, keyboardType: TextInputType.number, readOnly: mode == 'TDM_1V1',
+            decoration: InputDecoration(labelText: 'عدد المقاعد', helperText: mode == 'TDM_1V1' ? 'TDM 1V1: لاعبان فقط' : null)),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () async {
