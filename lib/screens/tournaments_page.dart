@@ -51,12 +51,40 @@ class TournamentsPreview extends StatelessWidget {
     await Supabase.instance.client.from('tournaments').select().order('start_at').limit(3);
 }
 
-class TournamentCard extends StatelessWidget {
+class TournamentCard extends StatefulWidget {
   final Map<String,dynamic> row;
   final bool compact;
   const TournamentCard({super.key, required this.row, this.compact=false});
   @override
+  State<TournamentCard> createState() => _TournamentCardState();
+}
+
+class _TournamentCardState extends State<TournamentCard> {
+  late Future<int> participantCountFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    participantCountFuture = _loadParticipantCount();
+  }
+
+  Future<int> _loadParticipantCount() async {
+    final result = await Supabase.instance.client.rpc('get_tournament_participant_counts');
+    final rows = List<Map<String, dynamic>>.from(result as List);
+    final match = rows.where((item) =>
+      item['tournament_id'].toString() == widget.row['id'].toString());
+    if (match.isEmpty) return 0;
+    return int.tryParse(match.first['participant_count'].toString()) ?? 0;
+  }
+
+  void _refreshParticipantCount() {
+    setState(() => participantCountFuture = _loadParticipantCount());
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final row = widget.row;
+    final compact = widget.compact;
     final mode = (row['mode'] ?? 'SOLO').toString();
     final date = DateTime.tryParse((row['start_at'] ?? '').toString());
     final banner = (row['banner_url'] ?? '').toString();
@@ -129,13 +157,19 @@ class TournamentCard extends StatelessWidget {
                   const SizedBox(width: 12),
                   const Icon(Icons.groups_2_outlined, color: Color(0xFFB88BFF), size: 18),
                   const SizedBox(width: 4),
-                  Text((row['slots'] ?? '-').toString(), style: const TextStyle(fontWeight: FontWeight.bold)),
+                  FutureBuilder<int>(
+                    future: participantCountFuture,
+                    builder: (context, snapshot) => Text(
+                      snapshot.hasError ? '—' : (snapshot.data?.toString() ?? '...'),
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
                 ]),
               ),
               if (!compact) Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: SizedBox(width: double.infinity, child: ElevatedButton.icon(
-                  onPressed: () => _register(context, row),
+                  onPressed: () => _register(context, row, onRegistered: _refreshParticipantCount),
                   icon: const Icon(Icons.how_to_reg),
                   label: const Text('التسجيل في البطولة'),
                 )),
@@ -148,7 +182,8 @@ class TournamentCard extends StatelessWidget {
   }
 }
 
-Future<void> _register(BuildContext context, Map<String,dynamic> tournament) async {
+Future<void> _register(BuildContext context, Map<String,dynamic> tournament,
+    {VoidCallback? onRegistered}) async {
   final client = Supabase.instance.client;
   final user = client.auth.currentUser;
   if (user == null) {
@@ -202,6 +237,7 @@ Future<void> _register(BuildContext context, Map<String,dynamic> tournament) asy
       'team_id': teamId,
       'team_name': teamName,
     });
+    onRegistered?.call();
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('تم تسجيلك بالبطولة بنجاح')));
   } on PostgrestException catch (error) {
