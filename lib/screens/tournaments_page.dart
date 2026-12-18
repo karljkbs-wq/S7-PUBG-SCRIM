@@ -307,20 +307,35 @@ Future<void> _showTdmMatch(BuildContext context, Map<String, dynamic> tournament
       return;
     }
     final match = await client.from('tdm_1v1_matches')
-        .select('id,status,winner_registration_id,player1_registration_id,player2_registration_id,'
-            'player1:tournament_registrations!tdm_1v1_matches_player1_registration_id_fkey(player_name,pubg_id),'
-            'player2:tournament_registrations!tdm_1v1_matches_player2_registration_id_fkey(player_name,pubg_id)')
-        .eq('tournament_id', tournament['id']).maybeSingle();
+        .select('id,status,winner_registration_id,player1_registration_id,player2_registration_id')
+        .eq('tournament_id', tournament['id'])
+        .order('created_at', ascending: false)
+        .limit(1)
+        .maybeSingle();
     if (match == null) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('المواجهة لم تُنشأ من الإدارة بعد.')));
       return;
     }
+    // Load player details separately to avoid relying on PostgREST FK relationship names.
+    final p1Result = await client.from('tournament_registrations')
+        .select('id,player_name,pubg_id')
+        .eq('id', match['player1_registration_id'])
+        .maybeSingle();
+    final p2Result = await client.from('tournament_registrations')
+        .select('id,player_name,pubg_id')
+        .eq('id', match['player2_registration_id'])
+        .maybeSingle();
+    if (p1Result == null || p2Result == null) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر العثور على بيانات أحد اللاعبين. تحقق من صلاحيات قراءة التسجيلات.')));
+      return;
+    }
     final rounds = await client.from('tdm_1v1_rounds').select()
         .eq('match_id', match['id']).order('round_number');
     if (!context.mounted) return;
-    final p1 = Map<String, dynamic>.from(match['player1'] as Map);
-    final p2 = Map<String, dynamic>.from(match['player2'] as Map);
+    final p1 = Map<String, dynamic>.from(p1Result);
+    final p2 = Map<String, dynamic>.from(p2Result);
     final myId = registration['id'].toString();
     final isP1 = match['player1_registration_id'].toString() == myId;
     final myName = isP1 ? p1['player_name'] : p2['player_name'];
@@ -349,6 +364,6 @@ Future<void> _showTdmMatch(BuildContext context, Map<String, dynamic> tournament
     ));
   } catch (_) {
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تعذر تحميل تفاصيل المواجهة.')));
+      SnackBar(content: Text('تعذر تحميل تفاصيل المواجهة: $error')));
   }
 }
