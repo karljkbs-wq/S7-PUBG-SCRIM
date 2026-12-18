@@ -28,7 +28,7 @@ class _TdmBracketWidgetState extends State<TdmBracketWidget>{
    for(final round in [1,2])...[
     Padding(padding:const EdgeInsets.symmetric(vertical:7),child:Text(round==1?'نصف النهائي':'النهائي',style:const TextStyle(fontWeight:FontWeight.bold))),
     ...rows.where((m)=>m['round_number']==round).map((m){final done=m['status']=='completed';final w=(m['_winner']??'').toString();return Container(margin:const EdgeInsets.only(bottom:8),padding:const EdgeInsets.all(11),decoration:BoxDecoration(color:const Color(0xFF142238),borderRadius:BorderRadius.circular(11),border:Border.all(color:done?const Color(0xFFFFC928):const Color(0xFF34445C))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-     Text('المواجهة \${m['match_number']}',style:const TextStyle(color:Colors.white54,fontSize:11)),const SizedBox(height:6),
+     Text('المواجهة ${m['match_number']}',style:const TextStyle(color:Colors.white54,fontSize:11)),const SizedBox(height:6),
      team((m['_a']??'').toString(),done&&w==m['_a']),const Divider(height:12,color:Color(0xFF34445C)),team((m['_b']??'').toString(),done&&w==m['_b']),
      if(done)Padding(padding:const EdgeInsets.only(top:6),child:Text('المتأهل: $w',style:const TextStyle(color:Color(0xFFFFD76A),fontWeight:FontWeight.bold))),
     ]));}),
