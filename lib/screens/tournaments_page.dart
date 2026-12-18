@@ -135,11 +135,7 @@ class TournamentCard extends StatelessWidget {
               if (!compact) Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: Column(children: [
-                  SizedBox(width: double.infinity, child: ElevatedButton.icon(
-                    onPressed: () => _register(context, row),
-                    icon: const Icon(Icons.how_to_reg),
-                    label: const Text('التسجيل في البطولة'),
-                  )),
+                  SizedBox(width: double.infinity, child: _RegistrationButton(tournament: row)),
                   if (mode == 'TDM_1V1') ...[
                     const SizedBox(height: 8),
                     SizedBox(width: double.infinity, child: OutlinedButton.icon(
@@ -154,6 +150,75 @@ class TournamentCard extends StatelessWidget {
           ),
         ]),
       ),
+    );
+  }
+}
+
+class _RegistrationButton extends StatefulWidget {
+  final Map<String, dynamic> tournament;
+  const _RegistrationButton({required this.tournament});
+
+  @override
+  State<_RegistrationButton> createState() => _RegistrationButtonState();
+}
+
+class _RegistrationButtonState extends State<_RegistrationButton> {
+  bool _loading = true;
+  bool _registered = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkRegistration();
+  }
+
+  Future<void> _checkRegistration() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) {
+      if (mounted) setState(() { _loading = false; _registered = false; });
+      return;
+    }
+    try {
+      final row = await Supabase.instance.client
+          .from('tournament_registrations')
+          .select('id')
+          .eq('tournament_id', widget.tournament['id'])
+          .eq('user_id', user.id)
+          .limit(1)
+          .maybeSingle();
+      if (mounted) {
+        setState(() {
+          _registered = row != null;
+          _loading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return const ElevatedButton(
+        onPressed: null,
+        child: Text('جارٍ التحقق من التسجيل...'),
+      );
+    }
+    if (_registered) {
+      return const ElevatedButton.icon(
+        onPressed: null,
+        icon: Icon(Icons.check_circle),
+        label: Text('مسجل بالبطولة'),
+      );
+    }
+    return ElevatedButton.icon(
+      onPressed: () async {
+        await _register(context, widget.tournament);
+        await _checkRegistration();
+      },
+      icon: const Icon(Icons.how_to_reg),
+      label: const Text('التسجيل في البطولة'),
     );
   }
 }
@@ -269,7 +334,7 @@ Future<void> _showTdmMatch(BuildContext context, Map<String, dynamic> tournament
             return Card(child: ListTile(
               title: Text('الجولة ${r['round_number']}'),
               subtitle: Text('Room Code: ${r['room_code'] ?? 'لم يُحدد'}'
-                  '\\nRoom ID: ${r['room_id'] ?? 'لم يُحدد'}'
+                  '\nRoom ID: ${r['room_id'] ?? 'لم يُحدد'}'
                   '\\nالنتيجة: ${isP1 ? a : b} - ${isP1 ? b : a}'),
             ));
           }),
