@@ -362,7 +362,7 @@ Future<void> _showTdmMatch(BuildContext context, Map<String, dynamic> tournament
       )),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق'))],
     ));
-  } catch (_) {
+  } catch (error) {
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('تعذر تحميل تفاصيل المواجهة: $error')));
   }
