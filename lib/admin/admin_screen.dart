@@ -107,6 +107,39 @@ class _AdminTournamentsState extends State<AdminTournaments> {
     name.dispose(); map.dispose(); banner.dispose(); prize.dispose(); slots.dispose();
   }
 
+  Future<void> deleteTournament(Map<String, dynamic> tournament) async {
+    final name = (tournament['name'] ?? 'هذه البطولة').toString();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('حذف البطولة نهائياً؟'),
+        content: Text('سيتم حذف "$name" وتسجيلاتها ونتائجها المرتبطة. لا يمكن التراجع عن الحذف.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('رجوع')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('حذف نهائياً'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await Supabase.instance.client.from('tournaments').delete().eq('id', tournament['id']);
+      if (mounted) {
+        setState(() {});
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم حذف البطولة نهائياً')),
+        );
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر حذف البطولة: $e')),
+      );
+    }
+  }
+
   Future<void> generateTdmBracket(Map<String, dynamic> tournament) async {
     try {
       final result = await Supabase.instance.client.rpc(
@@ -300,6 +333,10 @@ class _AdminTournamentsState extends State<AdminTournaments> {
             PopupMenuButton<String>(
               tooltip: 'إدارة حالة البطولة',
               onSelected: (value) async {
+                if (value == 'delete') {
+                  await deleteTournament(r);
+                  return;
+                }
                 try {
                   await Supabase.instance.client.from('tournaments')
                     .update({'status': value}).eq('id', r['id']);
@@ -313,11 +350,15 @@ class _AdminTournamentsState extends State<AdminTournaments> {
                     const SnackBar(content: Text('تعذر تحديث حالة البطولة')));
                 }
               },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'open', child: Text('فتح التسجيل')),
-                PopupMenuItem(value: 'live', child: Text('بدأت البطولة')),
-                PopupMenuItem(value: 'completed', child: Text('إنهاء البطولة')),
-                PopupMenuItem(value: 'cancelled', child: Text('إلغاء البطولة')),
+              itemBuilder: (_) => [
+                const PopupMenuItem(value: 'open', child: Text('فتح التسجيل')),
+                const PopupMenuItem(value: 'live', child: Text('بدأت البطولة')),
+                const PopupMenuItem(value: 'completed', child: Text('إنهاء البطولة')),
+                const PopupMenuItem(value: 'cancelled', child: Text('إلغاء البطولة')),
+                PopupMenuItem(
+                  value: 'delete',
+                  child: const Text('حذف البطولة نهائياً', style: TextStyle(color: Colors.red)),
+                ),
               ],
               child: const Icon(Icons.more_vert, color: Color(0xFFFFC928)),
             ),
