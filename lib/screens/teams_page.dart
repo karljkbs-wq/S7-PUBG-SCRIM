@@ -122,7 +122,7 @@ class _TeamsPageState extends State<TeamsPage> {
           return ListView(padding: const EdgeInsets.all(12), children: s.data!.map((m) {
             final t = Map<String,dynamic>.from(m['teams'] as Map);
             final code = (t['invite_code'] ?? '').toString();
-            return Container(margin: const EdgeInsets.only(bottom: 12), decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF24183A), Color(0xFF151020)]), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF493264))), child: Padding(
+            return Container(margin: const EdgeInsets.only(bottom: 12), decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF24183A), Color(0xFF101B2D)]), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF493264))), child: Padding(
               padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [const Icon(Icons.shield, color: Color(0xFFFFC928), size: 25), const SizedBox(width: 9), Expanded(child: Text((t['name'] ?? 'فريق').toString(), style: const TextStyle(fontSize:18,fontWeight:FontWeight.w900))) ]),
                 Text('النمط: ' + (t['mode'] ?? '').toString()),
