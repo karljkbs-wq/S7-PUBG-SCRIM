@@ -61,11 +61,25 @@ class TournamentCard extends StatefulWidget {
 
 class _TournamentCardState extends State<TournamentCard> {
   late Future<int> participantCountFuture;
+  late Future<bool> registrationStatusFuture;
 
   @override
   void initState() {
     super.initState();
     participantCountFuture = _loadParticipantCount();
+    registrationStatusFuture = _loadRegistrationStatus();
+  }
+
+  Future<bool> _loadRegistrationStatus() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return false;
+    final result = await Supabase.instance.client
+        .from('tournament_registrations')
+        .select('id')
+        .eq('tournament_id', widget.row['id'])
+        .eq('user_id', user.id)
+        .maybeSingle();
+    return result != null;
   }
 
   Future<int> _loadParticipantCount() async {
@@ -77,8 +91,11 @@ class _TournamentCardState extends State<TournamentCard> {
     return int.tryParse(match.first['participant_count'].toString()) ?? 0;
   }
 
-  void _refreshParticipantCount() {
-    setState(() => participantCountFuture = _loadParticipantCount());
+  void _refreshAfterRegistration() {
+    setState(() {
+      participantCountFuture = _loadParticipantCount();
+      registrationStatusFuture = _loadRegistrationStatus();
+    });
   }
 
   @override
@@ -177,11 +194,24 @@ class _TournamentCardState extends State<TournamentCard> {
               ),
               if (!compact) Padding(
                 padding: const EdgeInsets.only(top: 12),
-                child: SizedBox(width: double.infinity, child: ElevatedButton.icon(
-                  onPressed: () => _register(context, row, onRegistered: _refreshParticipantCount),
-                  icon: const Icon(Icons.how_to_reg),
-                  label: const Text('التسجيل في البطولة'),
-                )),
+                child: SizedBox(width: double.infinity,
+                  child: FutureBuilder<bool>(
+                    future: registrationStatusFuture,
+                    builder: (context, snapshot) {
+                      final registered = snapshot.data == true;
+                      return ElevatedButton.icon(
+                        onPressed: registered || !snapshot.hasData
+                            ? null
+                            : () => _register(context, row,
+                                onRegistered: _refreshAfterRegistration),
+                        icon: Icon(registered ? Icons.check_circle : Icons.how_to_reg),
+                        label: Text(registered
+                            ? 'تم تسجيلك — البطولة باقية'
+                            : 'التسجيل في البطولة'),
+                      );
+                    },
+                  ),
+                ),
               ),
             ]),
           ),
