@@ -51,6 +51,8 @@ class _TournamentsPageState extends State<TournamentsPage> {
         return ListView(
           padding: const EdgeInsets.all(14),
           children: [
+            const TdmResultsPanel(),
+            const SizedBox(height: 14),
             TextField(
               onChanged: (v) => setState(() => search = v),
               decoration: InputDecoration(
@@ -456,4 +458,125 @@ Future<void> _register(BuildContext context, Map<String,dynamic> tournament,
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('تعذر إكمال التسجيل: $error')));
   } finally { name.dispose(); pubg.dispose(); }
+}
+
+
+class TdmResultsPanel extends StatefulWidget {
+  const TdmResultsPanel({super.key});
+  @override
+  State<TdmResultsPanel> createState() => _TdmResultsPanelState();
+}
+class _TdmResultsPanelState extends State<TdmResultsPanel> {
+  late Future<List<Map<String, dynamic>>> _future;
+  @override
+  void initState() { super.initState(); _future = _load(); }
+
+  Future<List<Map<String, dynamic>>> _load() async {
+    final client = Supabase.instance.client;
+    final matches = List<Map<String, dynamic>>.from(
+      await client.from('tdm_matches').select().order('created_at', ascending: false).limit(50));
+    if (matches.isEmpty) return [];
+    final teamIds = <String>{};
+    final tournamentIds = <String>{};
+    for (final m in matches) {
+      for (final key in ['team_a_id', 'team_b_id', 'winner_team_id']) {
+        final id = m[key]?.toString();
+        if (id != null && id.isNotEmpty) teamIds.add(id);
+      }
+      final id = m['tournament_id']?.toString();
+      if (id != null && id.isNotEmpty) tournamentIds.add(id);
+    }
+    final teams = teamIds.isEmpty ? <Map<String, dynamic>>[] :
+      List<Map<String, dynamic>>.from(await client.from('teams').select('id,name').inFilter('id', teamIds.toList()));
+    final tournaments = tournamentIds.isEmpty ? <Map<String, dynamic>>[] :
+      List<Map<String, dynamic>>.from(await client.from('tournaments').select('id,name').inFilter('id', tournamentIds.toList()));
+    final teamNames = {for (final t in teams) t['id'].toString(): (t['name'] ?? 'فريق').toString()};
+    final tournamentNames = {for (final t in tournaments) t['id'].toString(): (t['name'] ?? 'بطولة').toString()};
+    return matches.map((m) {
+      final item = Map<String, dynamic>.from(m);
+      item['_team_a_name'] = teamNames[item['team_a_id']?.toString()] ?? 'الفريق الأول';
+      item['_team_b_name'] = teamNames[item['team_b_id']?.toString()] ?? 'الفريق الثاني';
+      item['_winner_name'] = teamNames[item['winner_team_id']?.toString()] ?? '';
+      item['_tournament_name'] = tournamentNames[item['tournament_id']?.toString()] ?? 'بطولة TDM';
+      return item;
+    }).toList();
+  }
+
+  Future<void> _refresh() async {
+    final next = _load();
+    setState(() => _future = next);
+    await next;
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(color: const Color(0xFF0D1726), borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: const Color(0xFFFFC928).withOpacity(.42))),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        const Icon(Icons.sports_esports, color: Color(0xFFFFC928), size: 22),
+        const SizedBox(width: 8),
+        const Expanded(child: Text('نتائج مواجهات TDM', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
+        IconButton(tooltip: 'تحديث النتائج', onPressed: _refresh,
+          icon: const Icon(Icons.refresh, color: Color(0xFFFFD76A))),
+      ]),
+      const Text('نظام Best of 3 • أول فريق يحقق جولتين يفوز', style: TextStyle(color: Colors.white54, fontSize: 11)),
+      const SizedBox(height: 10),
+      FutureBuilder<List<Map<String, dynamic>>>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) return const Text('تعذر تحميل نتائج TDM. تحقق من صلاحيات قاعدة البيانات.',
+            style: TextStyle(color: Colors.white70, fontSize: 12));
+          if (!snapshot.hasData) return const Center(child: Padding(
+            padding: EdgeInsets.all(14), child: CircularProgressIndicator(color: Color(0xFFFFC928))));
+          final rows = snapshot.data!;
+          if (rows.isEmpty) return const Padding(padding: EdgeInsets.symmetric(vertical: 12),
+            child: Center(child: Text('لا توجد مواجهات TDM حالياً.', style: TextStyle(color: Colors.white60))));
+          return Column(children: rows.map((m) {
+            final a = m['team_a_id']?.toString();
+            final b = m['team_b_id']?.toString();
+            final roundWinners = [m['round1_winner_id']?.toString(), m['round2_winner_id']?.toString(), m['round3_winner_id']?.toString()];
+            final aScore = roundWinners.where((id) => id != null && id == a).length;
+            final bScore = roundWinners.where((id) => id != null && id == b).length;
+            final completed = m['status'] == 'completed';
+            final winner = (m['_winner_name'] ?? '').toString();
+            return Container(
+              width: double.infinity, margin: const EdgeInsets.only(bottom: 9), padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: const Color(0xFF111A2A), borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: completed ? const Color(0xFFFFC928).withOpacity(.45) : const Color(0xFF34445C))),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text((m['_tournament_name'] ?? 'بطولة TDM').toString(),
+                  style: const TextStyle(color: Color(0xFFFFD76A), fontSize: 11, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 9),
+                Row(children: [
+                  Expanded(child: Text((m['_team_a_name'] ?? 'الفريق الأول').toString(), maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w800))),
+                  Text('$aScore - $bScore', style: const TextStyle(color: Color(0xFFFFD34D), fontSize: 20, fontWeight: FontWeight.w900)),
+                  Expanded(child: Text((m['_team_b_name'] ?? 'الفريق الثاني').toString(), textAlign: TextAlign.end, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w800))),
+                ]),
+                const SizedBox(height: 8),
+                Wrap(spacing: 7, runSpacing: 5, children: List.generate(3, (i) {
+                  final id = roundWinners[i];
+                  final label = id == null ? 'لم تلعب' : id == a ? 'فاز الفريق الأول' : 'فاز الفريق الثاني';
+                  return Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                    decoration: BoxDecoration(color: const Color(0xFF26364B), borderRadius: BorderRadius.circular(8)),
+                    child: Text('ج\${i + 1}: $label', style: const TextStyle(fontSize: 10, color: Colors.white70)));
+                })),
+                const SizedBox(height: 7),
+                Row(children: [
+                  Icon(completed ? Icons.emoji_events : Icons.hourglass_top, size: 16, color: const Color(0xFFFFC928)),
+                  const SizedBox(width: 5),
+                  Expanded(child: Text(completed ? 'الفائز: $winner' : 'المواجهة \${m['status'] == 'live' ? 'مستمرة' : 'مجدولة'}',
+                    style: TextStyle(color: completed ? const Color(0xFFFFD76A) : Colors.white60,
+                      fontWeight: FontWeight.bold, fontSize: 12))),
+                ]),
+              ]),
+            );
+          }).toList());
+        },
+      ),
+    ]),
+  );
 }
