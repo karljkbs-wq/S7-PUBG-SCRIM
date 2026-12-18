@@ -38,7 +38,7 @@ class _TournamentsPageState extends State<TournamentsPage> {
         if (!s.hasData) return const Center(child: CircularProgressIndicator());
         final rows = s.data!.where((r) {
           final status = (r['status'] ?? 'open').toString().toLowerCase();
-          final text = '${r['name'] ?? ''} ${r['map_name'] ?? ''} ${r['mode'] ?? ''}'.toLowerCase();
+          final text = "${r['name'] ?? ''} ${r['map_name'] ?? ''} ${r['mode'] ?? ''}".toLowerCase();
           final matchesSearch = text.contains(search.trim().toLowerCase());
           final matchesFilter = filter == 'الكل' ||
               (filter == 'مفتوحة' && status == 'open') ||
