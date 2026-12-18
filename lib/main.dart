@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'services/push_notifications.dart';
 import 'admin/admin_screen.dart';
 import 'admin/admin_login_screen.dart';
 import 'screens/tournaments_page.dart';
@@ -18,6 +19,7 @@ const panel = Color(0xFF1B1230);
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(url: supabaseUrl, anonKey: supabaseKey);
+  await S7PushNotifications.initialize();
   runApp(const S7App());
 }
 
@@ -26,6 +28,7 @@ class S7App extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
+    scaffoldMessengerKey: s7MessengerKey,
     title: 'S7 SCRIM M7MD',
     theme: ThemeData.dark().copyWith(
       scaffoldBackgroundColor: bg,
@@ -244,6 +247,9 @@ class _ProfilePageState extends State<ProfilePage> {
     authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((_) {
       if (mounted) {
         setState(() {});
+        if (Supabase.instance.client.auth.currentUser != null) {
+          S7PushNotifications.registerCurrentDevice();
+        }
         widget.onAuthChanged();
       }
     });
@@ -386,6 +392,7 @@ class _ProfilePageState extends State<ProfilePage> {
           child: Text(signup ? 'لديك حساب؟ تسجيل الدخول' : 'إنشاء حساب جديد')),
       ] else
         ElevatedButton.icon(onPressed: () async {
+          await S7PushNotifications.removeCurrentDevice();
           await Supabase.instance.client.auth.signOut();
           await widget.onAuthChanged();
           if (mounted) setState(() {});
