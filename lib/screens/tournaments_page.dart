@@ -238,17 +238,17 @@ Future<void> _showTdmMatch(BuildContext context, Map<String, dynamic> tournament
         const SnackBar(content: Text('سجّل بالبطولة أولاً حتى تشوف تفاصيل المواجهة.')));
       return;
     }
-    final match = await client.from('tdm_matches')
+    final match = await client.from('tdm_1v1_matches')
         .select('id,status,winner_registration_id,player1_registration_id,player2_registration_id,'
-            'player1:tournament_registrations!tdm_matches_player1_registration_id_fkey(player_name,pubg_id),'
-            'player2:tournament_registrations!tdm_matches_player2_registration_id_fkey(player_name,pubg_id)')
+            'player1:tournament_registrations!tdm_1v1_matches_player1_registration_id_fkey(player_name,pubg_id),'
+            'player2:tournament_registrations!tdm_1v1_matches_player2_registration_id_fkey(player_name,pubg_id)')
         .eq('tournament_id', tournament['id']).maybeSingle();
     if (match == null) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('المواجهة لم تُنشأ من الإدارة بعد.')));
       return;
     }
-    final rounds = await client.from('tdm_rounds').select()
+    final rounds = await client.from('tdm_1v1_rounds').select()
         .eq('match_id', match['id']).order('round_number');
     if (!context.mounted) return;
     final p1 = Map<String, dynamic>.from(match['player1'] as Map);
