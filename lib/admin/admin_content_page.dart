@@ -129,8 +129,16 @@ class _AdminNotificationsState extends State<_AdminNotifications>{
     ));
     if(ok==true){
       try{
-        await widget.client.from('notifications').insert({'user_id':null,'title':title.text.trim(),'body':body.text.trim()});
-        if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم إرسال الإشعار لجميع اللاعبين')));
+        final inserted = await widget.client.from('notifications').insert({
+          'user_id':null,'title':title.text.trim(),'body':body.text.trim()
+        }).select('id').single();
+        final push = await widget.client.functions.invoke(
+          'send-push-notification',
+          body: {'notification_id': inserted['id']},
+        );
+        final sent = (push.data is Map) ? (push.data['sent'] ?? 0) : 0;
+        if(mounted)ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content:Text('تم حفظ الإشعار. وصل إلى $sent جهاز مسجل.')));
         if(mounted)setState((){});
       }catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر إرسال الإشعار')));}
     }
