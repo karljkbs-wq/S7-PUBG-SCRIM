@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'tournaments_page.dart';
 import 'tdm_bracket_widget.dart';
+import 'tdm_1v1_bracket_widget.dart';
 
 class TdmTournamentsPage extends StatefulWidget {
   const TdmTournamentsPage({super.key});
@@ -89,7 +90,10 @@ class _TdmTournamentsPageState extends State<TdmTournamentsPage> {
             else
               ...rows.expand((row) => [
                 TournamentCard(row: row),
-                TdmBracketWidget(tournamentId: row['id'].toString()),
+                if ((row['slots'] as num?)?.toInt() == 4)
+                  TdmBracketWidget(tournamentId: row['id'].toString())
+                else if ((row['slots'] as num?)?.toInt() == 16)
+                  Tdm1v1BracketWidget(tournamentId: row['id'].toString()),
               ]),
           ],
         );
