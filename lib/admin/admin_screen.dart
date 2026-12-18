@@ -44,6 +44,50 @@ class _AdminTournamentsState extends State<AdminTournaments> {
   Future<List<Map<String,dynamic>>> load() async =>
     await Supabase.instance.client.from('tournaments').select().order('created_at', ascending: false);
 
+  Future<void> deleteTournament(Map<String, dynamic> tournament) async {
+    final id = tournament['id']?.toString();
+    if (id == null || id.isEmpty) return;
+    final name = (tournament['name'] ?? 'هذه البطولة').toString();
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('تأكيد حذف البطولة'),
+        content: Text(
+          'هل أنت متأكد من حذف "$name" نهائياً؟\\n'
+          'سيتم حذف تسجيلات اللاعبين والنتائج ومواجهات TDM والجولات المرتبطة بها. '
+          'لا يمكن التراجع عن هذا الإجراء.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('حذف نهائي'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      await Supabase.instance.client.from('tournaments').delete().eq('id', id);
+      if (!mounted) return;
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم حذف البطولة وكل البيانات المرتبطة بها')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('فشل حذف البطولة: $error')),
+      );
+    }
+  }
+
   Future<void> addTournament() async {
     final name = TextEditingController();
     final map = TextEditingController(text: 'Erangel');
@@ -118,7 +162,17 @@ class _AdminTournamentsState extends State<AdminTournaments> {
         ...s.data!.map((r) => Card(color: adminPanel, child: ListTile(
           title: Text((r['name'] ?? '').toString()),
           subtitle: Text((r['mode'] ?? '') .toString() + ' • ' + (r['status'] ?? '').toString() + ' • ' + (r['map_name'] ?? '').toString()),
-          trailing: Text((r['prize_pool'] ?? 0).toString()),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text((r['prize_pool'] ?? 0).toString()),
+              IconButton(
+                tooltip: 'حذف البطولة',
+                icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                onPressed: () => deleteTournament(r),
+              ),
+            ],
+          ),
         ))),
       ]);
     });
