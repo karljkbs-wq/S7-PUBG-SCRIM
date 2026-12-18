@@ -102,6 +102,69 @@ class _AdminTournamentsState extends State<AdminTournaments> {
     name.dispose(); map.dispose(); banner.dispose(); prize.dispose(); slots.dispose();
   }
 
+  Future<void> manageRoom(Map<String, dynamic> tournament) async {
+    final client = Supabase.instance.client;
+    Map<String, dynamic>? current;
+    try {
+      current = await client.from('tournament_rooms')
+          .select('room_id,room_password,published')
+          .eq('tournament_id', tournament['id']).maybeSingle();
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('طبّق كود SQL الخاص بمعلومات الروم أولاً.')));
+      return;
+    }
+    final roomId = TextEditingController(text: (current?['room_id'] ?? '').toString());
+    final password = TextEditingController(text: (current?['room_password'] ?? '').toString());
+    bool published = current?['published'] == true;
+    final ok = await showDialog<bool>(context: context, builder: (ctx) =>
+      StatefulBuilder(builder: (ctx, setDialog) => AlertDialog(
+        title: Text('معلومات روم • ${tournament['name']}'),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: roomId, decoration: const InputDecoration(
+            labelText: 'Room ID', prefixIcon: Icon(Icons.videogame_asset))),
+          const SizedBox(height: 10),
+          TextField(controller: password, decoration: const InputDecoration(
+            labelText: 'Room Password', prefixIcon: Icon(Icons.lock_outline))),
+          const SizedBox(height: 8),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('نشر معلومات الروم للاعبين المسجلين'),
+            value: published,
+            onChanged: (v) => setDialog(() => published = v)),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('إلغاء')),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx,
+                roomId.text.trim().isNotEmpty && password.text.trim().isNotEmpty),
+            child: const Text('حفظ ونشر')),
+        ],
+      )));
+    if (ok == true) {
+      try {
+        await client.from('tournament_rooms').upsert({
+          'tournament_id': tournament['id'],
+          'room_id': roomId.text.trim(),
+          'room_password': password.text.trim(),
+          'published': published,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        }, onConflict: 'tournament_id');
+        if (mounted) {
+          setState(() {});
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(published ? 'تم نشر معلومات الروم للمسجلين' : 'تم حفظ الروم بدون نشر')));
+        }
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر حفظ الروم: $e')));
+      }
+    }
+    roomId.dispose();
+    password.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => FutureBuilder<List<Map<String,dynamic>>>(
     future: load(),
@@ -116,30 +179,36 @@ class _AdminTournamentsState extends State<AdminTournaments> {
         ...s.data!.map((r) => Card(color: adminPanel, child: ListTile(
           title: Text((r['name'] ?? '').toString()),
           subtitle: Text((r['mode'] ?? '') .toString() + ' • ' + (r['status'] ?? '').toString() + ' • ' + (r['map_name'] ?? '').toString()),
-          trailing: PopupMenuButton<String>(
-            tooltip: 'إدارة حالة البطولة',
-            onSelected: (value) async {
-              try {
-                await Supabase.instance.client.from('tournaments')
-                  .update({'status': value}).eq('id', r['id']);
-                if (mounted) {
-                  setState(() {});
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('تم تحديث حالة البطولة')));
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            IconButton(
+              tooltip: 'إضافة أو نشر كود الروم',
+              icon: const Icon(Icons.videogame_asset, color: Color(0xFFFFC928)),
+              onPressed: () => manageRoom(r)),
+            PopupMenuButton<String>(
+              tooltip: 'إدارة حالة البطولة',
+              onSelected: (value) async {
+                try {
+                  await Supabase.instance.client.from('tournaments')
+                    .update({'status': value}).eq('id', r['id']);
+                  if (mounted) {
+                    setState(() {});
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('تم تحديث حالة البطولة')));
+                  }
+                } catch (_) {
+                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('تعذر تحديث حالة البطولة')));
                 }
-              } catch (_) {
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('تعذر تحديث حالة البطولة')));
-              }
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'open', child: Text('فتح التسجيل')),
-              PopupMenuItem(value: 'live', child: Text('بدأت البطولة')),
-              PopupMenuItem(value: 'completed', child: Text('إنهاء البطولة')),
-              PopupMenuItem(value: 'cancelled', child: Text('إلغاء البطولة')),
-            ],
-            child: const Icon(Icons.more_vert, color: Color(0xFFFFC928)),
-          ),
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'open', child: Text('فتح التسجيل')),
+                PopupMenuItem(value: 'live', child: Text('بدأت البطولة')),
+                PopupMenuItem(value: 'completed', child: Text('إنهاء البطولة')),
+                PopupMenuItem(value: 'cancelled', child: Text('إلغاء البطولة')),
+              ],
+              child: const Icon(Icons.more_vert, color: Color(0xFFFFC928)),
+            ),
+          ]),
         ))),
       ]);
     });
