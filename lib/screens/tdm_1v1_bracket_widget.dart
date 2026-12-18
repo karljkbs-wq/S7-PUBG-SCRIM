@@ -23,7 +23,7 @@ class _Tdm1v1BracketWidgetState extends State<Tdm1v1BracketWidget> {
     final matches = List<Map<String, dynamic>>.from(
       await client.from('tdm_bracket_matches').select()
           .eq('tournament_id', widget.tournamentId)
-          .order('round_number').order('match_number),
+          .order('round_number').order('match_number'),
     );
     if (matches.isEmpty) return [];
     final ids = <String>{};
