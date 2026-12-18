@@ -157,6 +157,8 @@ class _TournamentCardState extends State<TournamentCard> {
                   const SizedBox(width: 12),
                   const Icon(Icons.groups_2_outlined, color: Color(0xFFB88BFF), size: 18),
                   const SizedBox(width: 4),
+                  const Text('المشاركون', style: TextStyle(color: Colors.white60, fontSize: 11)),
+                  const SizedBox(width: 5),
                   FutureBuilder<int>(
                     future: participantCountFuture,
                     builder: (context, snapshot) => Text(
@@ -164,6 +166,13 @@ class _TournamentCardState extends State<TournamentCard> {
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
+                  const SizedBox(width: 12),
+                  const Icon(Icons.event_seat, color: Color(0xFF35D07F), size: 18),
+                  const SizedBox(width: 4),
+                  const Text('المقاعد', style: TextStyle(color: Colors.white60, fontSize: 11)),
+                  const SizedBox(width: 5),
+                  Text((row['slots'] ?? '-').toString(),
+                    style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF35D07F))),
                 ]),
               ),
               if (!compact) Padding(
