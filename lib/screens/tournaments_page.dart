@@ -116,6 +116,7 @@ class TournamentCard extends StatefulWidget {
 class _TournamentCardState extends State<TournamentCard> {
   late Future<int> participantCountFuture;
   late Future<bool> registrationStatusFuture;
+  bool _registeredLocally = false;
 
   @override
   void initState() {
@@ -146,7 +147,11 @@ class _TournamentCardState extends State<TournamentCard> {
   }
 
   void _refreshAfterRegistration() {
+    if (!mounted) return;
     setState(() {
+      // Update the button immediately after the insert succeeds; do not wait
+      // for a second network read to reflect the new registration.
+      _registeredLocally = true;
       participantCountFuture = _loadParticipantCount();
       registrationStatusFuture = _loadRegistrationStatus();
     });
@@ -252,7 +257,7 @@ class _TournamentCardState extends State<TournamentCard> {
                   child: FutureBuilder<bool>(
                     future: registrationStatusFuture,
                     builder: (context, snapshot) {
-                      final registered = snapshot.data == true;
+                      final registered = _registeredLocally || snapshot.data == true;
                       return ElevatedButton.icon(
                         onPressed: registered || !snapshot.hasData
                             ? null
