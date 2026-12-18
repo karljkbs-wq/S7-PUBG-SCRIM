@@ -562,13 +562,13 @@ class _TdmResultsPanelState extends State<TdmResultsPanel> {
                   final label = id == null ? 'لم تلعب' : id == a ? 'فاز الفريق الأول' : 'فاز الفريق الثاني';
                   return Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                     decoration: BoxDecoration(color: const Color(0xFF26364B), borderRadius: BorderRadius.circular(8)),
-                    child: Text('ج\${i + 1}: $label', style: const TextStyle(fontSize: 10, color: Colors.white70)));
+                    child: Text('ج${i + 1}: $label', style: const TextStyle(fontSize: 10, color: Colors.white70)));
                 })),
                 const SizedBox(height: 7),
                 Row(children: [
                   Icon(completed ? Icons.emoji_events : Icons.hourglass_top, size: 16, color: const Color(0xFFFFC928)),
                   const SizedBox(width: 5),
-                  Expanded(child: Text(completed ? 'الفائز: $winner' : 'المواجهة \${m['status'] == 'live' ? 'مستمرة' : 'مجدولة'}',
+                  Expanded(child: Text(completed ? 'الفائز: $winner' : 'المواجهة ${m['status'] == 'live' ? 'مستمرة' : 'مجدولة'}',
                     style: TextStyle(color: completed ? const Color(0xFFFFD76A) : Colors.white60,
                       fontWeight: FontWeight.bold, fontSize: 12))),
                 ]),
