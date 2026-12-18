@@ -389,7 +389,7 @@ Future<void> _register(BuildContext context, Map<String,dynamic> tournament,
   final pubg = TextEditingController();
   String? teamId;
   String? teamName;
-  if ((tournament['mode'] ?? 'SOLO').toString() != 'SOLO') {
+  if (!['SOLO', 'TDM'].contains((tournament['mode'] ?? 'SOLO').toString())) {
     try {
       final membership = await client.from('team_members')
         .select('team_id,role,teams(name,mode)').eq('user_id',user.id).maybeSingle();
