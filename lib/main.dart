@@ -45,8 +45,8 @@ class S7App extends StatelessWidget {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: const Color(0xFF0B1220),
-        indicatorColor: purple.withOpacity(0.25),
-        height: 68,
+        indicatorColor: const Color(0xFFFFC928).withOpacity(0.20),
+        height: 72,
         labelTextStyle: MaterialStateProperty.resolveWith((states) =>
           TextStyle(fontSize: 11, fontWeight: states.contains(MaterialState.selected) ? FontWeight.bold : FontWeight.w500)),
       ),
@@ -132,10 +132,10 @@ class _S7HomeState extends State<S7Home> {
     ];
     if (tab >= pages.length) tab = 0;
     return Scaffold(
-      appBar: AppBar(title: const Text('S7 SCRIM M7MD'),
+      appBar: AppBar(title: const Text('S7 SCRIM M7MD', style: TextStyle(letterSpacing: 1.1)),
         actions: [IconButton(icon: const Icon(Icons.language),
           onPressed: () => setState(() => arabic = !arabic))]),
-      body: IndexedStack(index: tab, children: pages),
+      body: SafeArea(top: false, child: IndexedStack(index: tab, children: pages)),
       bottomNavigationBar: NavigationBar(
         labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
         selectedIndex: tab,
@@ -394,7 +394,7 @@ class _ProfilePageState extends State<ProfilePage> {
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.white,
-                  foregroundColor: const Color(0xFF191326),
+                  foregroundColor: const Color(0xFF101827),
                 ),
                 onPressed: busy ? null : signInWithGoogle,
                 icon: const Icon(Icons.g_mobiledata, size: 30),
@@ -474,7 +474,7 @@ class _ProfilePageState extends State<ProfilePage> {
         decoration: BoxDecoration(
           color: const Color(0xFF2A1D3A),
           borderRadius: BorderRadius.circular(13),
-          border: Border.all(color: const Color(0xFF7653A8)),
+          border: Border.all(color: const Color(0xFF34445C)),
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Icon(Icons.info_outline, color: Color(0xFFFFC928), size: 19),
