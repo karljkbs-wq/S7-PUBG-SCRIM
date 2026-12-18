@@ -126,6 +126,85 @@ class _AdminTournamentsState extends State<AdminTournaments> {
     }
   }
 
+  Future<void> recordTdmBracketWinner(Map<String, dynamic> tournament) async {
+    final client = Supabase.instance.client;
+    try {
+      final matches = List<Map<String, dynamic>>.from(
+        await client.from('tdm_bracket_matches').select()
+          .eq('tournament_id', tournament['id'])
+          .eq('status', 'ready')
+          .order('round_number').order('match_number'));
+      if (matches.isEmpty) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('لا توجد مواجهة جاهزة لتسجيل نتيجتها حالياً.')));
+        return;
+      }
+      final ids = <String>{};
+      for (final m in matches) {
+        if (m['player_a_registration_id'] != null) ids.add(m['player_a_registration_id'].toString());
+        if (m['player_b_registration_id'] != null) ids.add(m['player_b_registration_id'].toString());
+      }
+      final players = List<Map<String, dynamic>>.from(
+        await client.from('tournament_registrations').select('id,player_name').inFilter('id', ids.toList()));
+      final names = {for (final p in players) p['id'].toString(): (p['player_name'] ?? 'لاعب').toString()};
+      String matchId = matches.first['id'].toString();
+      String winnerId = matches.first['player_a_registration_id'].toString();
+      final ok = await showDialog<bool>(context: context, builder: (ctx) =>
+        StatefulBuilder(builder: (ctx, setDialog) {
+          final selected = matches.firstWhere((m) => m['id'].toString() == matchId);
+          final a = selected['player_a_registration_id'].toString();
+          final b = selected['player_b_registration_id'].toString();
+          if (winnerId != a && winnerId != b) winnerId = a;
+          return AlertDialog(
+            title: const Text('تسجيل الفائز وتأهيله'),
+            content: Column(mainAxisSize: MainAxisSize.min, children: [
+              DropdownButtonFormField<String>(
+                value: matchId,
+                decoration: const InputDecoration(labelText: 'المواجهة الجاهزة'),
+                items: matches.map((m) {
+                  final left = names[m['player_a_registration_id'].toString()] ?? 'لاعب';
+                  final right = names[m['player_b_registration_id'].toString()] ?? 'لاعب';
+                  return DropdownMenuItem(value: m['id'].toString(),
+                    child: Text('$left × $right', overflow: TextOverflow.ellipsis));
+                }).toList(),
+                onChanged: (v) => setDialog(() {
+                  matchId = v ?? matchId;
+                  final next = matches.firstWhere((m) => m['id'].toString() == matchId);
+                  winnerId = next['player_a_registration_id'].toString();
+                })),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                value: winnerId,
+                decoration: const InputDecoration(labelText: 'الفائز بالمواجهة'),
+                items: [
+                  DropdownMenuItem(value: a, child: Text(names[a] ?? 'اللاعب الأول')),
+                  DropdownMenuItem(value: b, child: Text(names[b] ?? 'اللاعب الثاني')),
+                ],
+                onChanged: (v) => setDialog(() => winnerId = v ?? winnerId)),
+            ]),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+              ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ وتأهيل')),
+            ],
+          );
+        }));
+      if (ok == true) {
+        await client.rpc('set_tdm_bracket_match_winner', params: {
+          'p_match_id': matchId,
+          'p_winner_registration_id': winnerId,
+        });
+        if (mounted) {
+          setState(() {});
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تم تسجيل الفائز وتأهيله تلقائياً للدور التالي.')));
+        }
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تسجيل الفائز: $e')));
+    }
+  }
+
   Future<void> manageRoom(Map<String, dynamic> tournament) async {
     final client = Supabase.instance.client;
     Map<String, dynamic>? current;
@@ -204,11 +283,16 @@ class _AdminTournamentsState extends State<AdminTournaments> {
           title: Text((r['name'] ?? '').toString()),
           subtitle: Text((r['mode'] ?? '') .toString() + ' • ' + (r['status'] ?? '').toString() + ' • ' + (r['map_name'] ?? '').toString()),
           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (r['mode'] == 'TDM')
+            if (r['mode'] == 'TDM') ...[
               IconButton(
                 tooltip: 'إنشاء جدول 16 لاعباً',
                 icon: const Icon(Icons.account_tree, color: Color(0xFFFFD76A)),
                 onPressed: () => generateTdmBracket(r)),
+              IconButton(
+                tooltip: 'تسجيل فائز وتأهيله',
+                icon: const Icon(Icons.emoji_events, color: Color(0xFFFFD76A)),
+                onPressed: () => recordTdmBracketWinner(r)),
+            ],
             IconButton(
               tooltip: 'إضافة أو نشر كود الروم',
               icon: const Icon(Icons.videogame_asset, color: Color(0xFFFFC928)),
