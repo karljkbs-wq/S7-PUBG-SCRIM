@@ -82,7 +82,9 @@ create policy chat_messages_mark_received on public.chat_messages
   for update to authenticated
   using (recipient_id = auth.uid())
   with check (recipient_id = auth.uid());
-grant select, insert, update on public.chat_messages to authenticated;
+revoke update on public.chat_messages from authenticated;
+grant select, insert on public.chat_messages to authenticated;
+grant update (is_read) on public.chat_messages to authenticated;
 
 
 -- Public avatar bucket used by the player profile image picker.
