@@ -390,7 +390,7 @@ class _ProfilePageState extends State<ProfilePage> {
           await widget.onAuthChanged();
           if (mounted) setState(() {});
         }, icon: const Icon(Icons.logout), label: const Text('تسجيل الخروج')),
-      if (user != null) SizedBox(height: 420, child: PlayerProfilePage()),
+      if (user != null) const PlayerProfilePage(),
       if (message.isNotEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(message)),
       const Divider(height: 32),
       OutlinedButton.icon(onPressed: widget.onAdminLogin,
