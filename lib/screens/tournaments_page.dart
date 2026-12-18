@@ -213,10 +213,13 @@ class _RegistrationButtonState extends State<_RegistrationButton> {
       );
     }
     return ElevatedButton.icon(
-      onPressed: () async {
-        await _register(context, widget.tournament);
-        await _checkRegistration();
-      },
+      onPressed: _loading
+          ? null
+          : () async {
+              setState(() => _loading = true);
+              await _register(context, widget.tournament);
+              await _checkRegistration();
+            },
       icon: const Icon(Icons.how_to_reg),
       label: const Text('التسجيل في البطولة'),
     );
@@ -335,7 +338,7 @@ Future<void> _showTdmMatch(BuildContext context, Map<String, dynamic> tournament
               title: Text('الجولة ${r['round_number']}'),
               subtitle: Text('Room Code: ${r['room_code'] ?? 'لم يُحدد'}'
                   '\nRoom ID: ${r['room_id'] ?? 'لم يُحدد'}'
-                  '\\nالنتيجة: ${isP1 ? a : b} - ${isP1 ? b : a}'),
+                  '\nالنتيجة: ${isP1 ? a : b} - ${isP1 ? b : a}'),
             ));
           }),
           if (match['winner_registration_id'] != null)
