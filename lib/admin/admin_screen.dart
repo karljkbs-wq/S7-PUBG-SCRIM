@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'admin_content_page.dart';
 
-const purple = Color(0xFF9B5CFF);
-const adminBg = Color(0xFF090914);
-const adminPanel = Color(0xFF1B1730);
+const purple = Color(0xFFFFC928);
+const adminBg = Color(0xFF070B14);
+const adminPanel = Color(0xFF111A2A);
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -116,7 +116,30 @@ class _AdminTournamentsState extends State<AdminTournaments> {
         ...s.data!.map((r) => Card(color: adminPanel, child: ListTile(
           title: Text((r['name'] ?? '').toString()),
           subtitle: Text((r['mode'] ?? '') .toString() + ' • ' + (r['status'] ?? '').toString() + ' • ' + (r['map_name'] ?? '').toString()),
-          trailing: Text((r['prize_pool'] ?? 0).toString()),
+          trailing: PopupMenuButton<String>(
+            tooltip: 'إدارة حالة البطولة',
+            onSelected: (value) async {
+              try {
+                await Supabase.instance.client.from('tournaments')
+                  .update({'status': value}).eq('id', r['id']);
+                if (mounted) {
+                  setState(() {});
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('تم تحديث حالة البطولة')));
+                }
+              } catch (_) {
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('تعذر تحديث حالة البطولة')));
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'open', child: Text('فتح التسجيل')),
+              PopupMenuItem(value: 'live', child: Text('بدأت البطولة')),
+              PopupMenuItem(value: 'completed', child: Text('إنهاء البطولة')),
+              PopupMenuItem(value: 'cancelled', child: Text('إلغاء البطولة')),
+            ],
+            child: const Icon(Icons.more_vert, color: Color(0xFFFFC928)),
+          ),
         ))),
       ]);
     });
