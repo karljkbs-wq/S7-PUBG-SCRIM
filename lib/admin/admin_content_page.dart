@@ -140,7 +140,7 @@ class _AdminNotificationsState extends State<_AdminNotifications>{
         if(mounted)ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content:Text('تم حفظ الإشعار. وصل إلى $sent جهاز مسجل.')));
         if(mounted)setState((){});
-      }catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر إرسال الإشعار')));}
+      }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('فشل الإرسال: ${e.toString()}'),duration:const Duration(seconds:10)));}
     }
     title.dispose();body.dispose();
   }
