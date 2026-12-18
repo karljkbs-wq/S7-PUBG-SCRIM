@@ -55,19 +55,24 @@ begin
     raise exception 'Tournament registration is closed';
   end if;
 
-  if tournament_mode='SOLO' then
-    if new.team_id is not null then raise exception 'Individual registration cannot include a team'; end if;
-  else
-    if new.team_id is null then raise exception 'A team is required'; end if;
-    select mode,owner_id into team_mode,team_owner from public.teams where id=new.team_id;
-    if tournament_mode='TDM' then
-      if team_mode is distinct from 'DUO' then raise exception 'TDM 2V2 requires a DUO team'; end if;
-      capacity := 2;
-    else
-      if team_mode is distinct from tournament_mode then raise exception 'Team mode does not match tournament'; end if;
-      capacity := case when tournament_mode='DUO' then 2 else 4 end;
+  -- TDM 1V1 is individual (16 registrations); TDM 2V2 is four complete DUO teams.
+  if tournament_mode='SOLO' or (tournament_mode='TDM' and max_slots=16) then
+    if new.team_id is not null then
+      raise exception 'Individual registration cannot include a team';
     end if;
+  elsif tournament_mode='TDM' and max_slots=4 then
+    if new.team_id is null then raise exception 'TDM 2V2 requires a DUO team'; end if;
+    select mode,owner_id into team_mode,team_owner from public.teams where id=new.team_id;
+    if team_mode is distinct from 'DUO' then raise exception 'TDM 2V2 requires a DUO team'; end if;
     if team_owner is distinct from new.user_id then raise exception 'Only the team leader can register'; end if;
+    select count(*) into member_count from public.team_members where team_id=new.team_id;
+    if member_count <> 2 then raise exception 'DUO team must contain exactly two players'; end if;
+  else
+    if new.team_id is null then raise exception 'A team is required for DUO/SQUAD'; end if;
+    select mode,owner_id into team_mode,team_owner from public.teams where id=new.team_id;
+    if team_mode is distinct from tournament_mode then raise exception 'Team mode does not match tournament'; end if;
+    if team_owner is distinct from new.user_id then raise exception 'Only the team leader can register'; end if;
+    capacity := case when tournament_mode='DUO' then 2 else 4 end;
     select count(*) into member_count from public.team_members where team_id=new.team_id;
     if member_count <> capacity then raise exception 'Team is not complete'; end if;
   end if;
