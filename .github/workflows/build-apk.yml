@@ -35,7 +35,7 @@ jobs:
               if pos < 0:
                   raise SystemExit('Gradle plugins block not found')
               end = s.find('}', pos)
-              s = s[:end] + plugin + '\n' + s[end:]
+              s = s[:end] + '\n' + plugin + '\n' + s[end:]
               settings.write_text(s)
           app = Path('android/app/build.gradle.kts')
           if not app.exists():
