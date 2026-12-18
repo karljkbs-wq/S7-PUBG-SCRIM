@@ -62,7 +62,7 @@ class _AdminTournamentsState extends State<AdminTournaments> {
             items: ['SOLO','DUO','SQUAD','TDM'].map((v) => DropdownMenuItem(value:v, child:Text(v))).toList(),
             onChanged: (v) => setDialog(() {
               mode = v ?? 'SOLO';
-              slots.text = mode == 'TDM' ? '2' : '100';
+              slots.text = mode == 'TDM' ? '16' : '100';
             })),
           TextField(controller: map, decoration: const InputDecoration(labelText: 'الخريطة')),
           TextField(controller: banner, decoration: const InputDecoration(labelText: 'رابط صورة البطولة (اختياري)')),
@@ -71,7 +71,7 @@ class _AdminTournamentsState extends State<AdminTournaments> {
           TextField(controller: slots, keyboardType: TextInputType.number,
             readOnly: mode == 'TDM',
             decoration: InputDecoration(labelText: 'عدد المقاعد',
-              helperText: mode == 'TDM' ? 'بطولة TDM 1V1: لاعبان فقط' : null)),
+              helperText: mode == 'TDM' ? 'بطولة TDM 1V1: 16 لاعباً' : null)),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () async {
@@ -105,6 +105,25 @@ class _AdminTournamentsState extends State<AdminTournaments> {
       }
     }
     name.dispose(); map.dispose(); banner.dispose(); prize.dispose(); slots.dispose();
+  }
+
+  Future<void> generateTdmBracket(Map<String, dynamic> tournament) async {
+    try {
+      final result = await Supabase.instance.client.rpc(
+        'generate_tdm_1v1_bracket',
+        params: {'p_tournament_id': tournament['id']},
+      );
+      if (mounted) {
+        setState(() {});
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('تم إنشاء جدول البطولة: $result مواجهة'),
+        ));
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('تعذر إنشاء الجدول: $e'),
+      ));
+    }
   }
 
   Future<void> manageRoom(Map<String, dynamic> tournament) async {
@@ -185,6 +204,11 @@ class _AdminTournamentsState extends State<AdminTournaments> {
           title: Text((r['name'] ?? '').toString()),
           subtitle: Text((r['mode'] ?? '') .toString() + ' • ' + (r['status'] ?? '').toString() + ' • ' + (r['map_name'] ?? '').toString()),
           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (r['mode'] == 'TDM')
+              IconButton(
+                tooltip: 'إنشاء جدول 16 لاعباً',
+                icon: const Icon(Icons.account_tree, color: Color(0xFFFFD76A)),
+                onPressed: () => generateTdmBracket(r)),
             IconButton(
               tooltip: 'إضافة أو نشر كود الروم',
               icon: const Icon(Icons.videogame_asset, color: Color(0xFFFFC928)),
