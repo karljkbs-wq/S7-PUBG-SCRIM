@@ -35,11 +35,11 @@ class _NewsList extends StatelessWidget {
       if(!s.hasData)return const Center(child:CircularProgressIndicator());
       if(s.data!.isEmpty)return const Center(child:Text('لا توجد أخبار منشورة.'));
       return ListView(padding:const EdgeInsets.all(12),children:s.data!.map((r)=>Card(
-        color:const Color(0xFF1B1230),child:ListTile(
+        color:const Color(0xFF111A2A),child:ListTile(
           leading:(r['image_url']??'').toString().isEmpty
-            ? const Icon(Icons.campaign,color:Color(0xFF9B5CFF))
+            ? const Icon(Icons.campaign,color:Color(0xFFFFC928))
             : Image.network((r['image_url']).toString(),width:54,height:54,fit:BoxFit.cover,
-                errorBuilder:(context,error,stack)=>const Icon(Icons.campaign,color:Color(0xFF9B5CFF))),
+                errorBuilder:(context,error,stack)=>const Icon(Icons.campaign,color:Color(0xFFFFC928))),
           title:Text((r['title']??'').toString()),
           subtitle:Text((r['body']??'').toString()),
         ))).toList());
@@ -59,7 +59,7 @@ class _NotificationsList extends StatelessWidget {
       if(s.data!.isEmpty) return const Center(child:Text('ماكو إشعارات حالياً.'));
       return ListView(padding:const EdgeInsets.all(12),children:s.data!.map((r)=>Container(
         margin:const EdgeInsets.only(bottom:8),
-        decoration:BoxDecoration(color:const Color(0xFF1B1230),borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFF392653))),
+        decoration:BoxDecoration(color:const Color(0xFF111A2A),borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFF34445C))),
         child:ListTile(
           leading:const Icon(Icons.notifications_active,color:Color(0xFFFFC928)),
           title:Text((r['title']??'').toString()),
