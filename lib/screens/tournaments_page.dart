@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class TournamentsPage extends StatefulWidget {
@@ -116,6 +117,7 @@ class TournamentCard extends StatefulWidget {
 class _TournamentCardState extends State<TournamentCard> {
   late Future<int> participantCountFuture;
   late Future<bool> registrationStatusFuture;
+  late Future<Map<String, dynamic>?> roomFuture;
   bool _registeredLocally = false;
 
   @override
@@ -123,6 +125,20 @@ class _TournamentCardState extends State<TournamentCard> {
     super.initState();
     participantCountFuture = _loadParticipantCount();
     registrationStatusFuture = _loadRegistrationStatus();
+    roomFuture = _loadRoomInfo();
+  }
+
+  Future<Map<String, dynamic>?> _loadRoomInfo() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return null;
+    final registered = await _loadRegistrationStatus();
+    if (!registered) return null;
+    return await Supabase.instance.client
+        .from('tournament_rooms')
+        .select('room_id, room_password, published')
+        .eq('tournament_id', widget.row['id'])
+        .eq('published', true)
+        .maybeSingle();
   }
 
   Future<bool> _loadRegistrationStatus() async {
@@ -154,6 +170,7 @@ class _TournamentCardState extends State<TournamentCard> {
       _registeredLocally = true;
       participantCountFuture = _loadParticipantCount();
       registrationStatusFuture = _loadRegistrationStatus();
+      roomFuture = _loadRoomInfo();
     });
   }
 
@@ -272,12 +289,89 @@ class _TournamentCardState extends State<TournamentCard> {
                   ),
                 ),
               ),
+              if (!compact)
+                FutureBuilder<bool>(
+                  future: registrationStatusFuture,
+                  builder: (context, registration) {
+                    if (!_registeredLocally && registration.data != true) {
+                      return const SizedBox.shrink();
+                    }
+                    return FutureBuilder<Map<String, dynamic>?>(
+                      future: roomFuture,
+                      builder: (context, room) {
+                        final data = room.data;
+                        return Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(top: 10),
+                          padding: const EdgeInsets.all(13),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0B1422),
+                            borderRadius: BorderRadius.circular(13),
+                            border: Border.all(color: const Color(0xFF34445C)),
+                          ),
+                          child: room.hasError
+                              ? const Text('تعذر تحميل معلومات الروم',
+                                  style: TextStyle(color: Colors.white70))
+                              : data == null
+                                  ? const Row(children: [
+                                      Icon(Icons.lock_clock, color: Color(0xFFFFD76A)),
+                                      SizedBox(width: 8),
+                                      Expanded(child: Text('لم يتم نشر الروم بعد',
+                                          style: TextStyle(color: Colors.white70))),
+                                    ])
+                                  : Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Row(children: [
+                                          Icon(Icons.videogame_asset, color: Color(0xFFFFD76A)),
+                                          SizedBox(width: 7),
+                                          Text('معلومات الروم',
+                                              style: TextStyle(fontWeight: FontWeight.bold,
+                                                  color: Color(0xFFFFD76A))),
+                                        ]),
+                                        const SizedBox(height: 10),
+                                        _RoomValueRow(label: 'Room ID',
+                                            value: (data['room_id'] ?? '').toString()),
+                                        const SizedBox(height: 7),
+                                        _RoomValueRow(label: 'Password',
+                                            value: (data['room_password'] ?? '').toString()),
+                                      ],
+                                    ),
+                        );
+                      },
+                    );
+                  },
+                ),
             ]),
           ),
         ]),
       ),
     );
   }
+}
+
+class _RoomValueRow extends StatelessWidget {
+  final String label;
+  final String value;
+  const _RoomValueRow({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(label, style: const TextStyle(color: Colors.white54, fontSize: 11)),
+      SelectableText(value, style: const TextStyle(
+          color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+    ])),
+    IconButton(
+      tooltip: 'نسخ',
+      onPressed: value.isEmpty ? null : () {
+        Clipboard.setData(ClipboardData(text: value));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تم نسخ $label')));
+      },
+      icon: const Icon(Icons.copy, color: Color(0xFFFFD76A)),
+    ),
+  ]);
 }
 
 Future<void> _register(BuildContext context, Map<String,dynamic> tournament,
