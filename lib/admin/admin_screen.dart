@@ -254,6 +254,84 @@ class _AdminResultsState extends State<AdminResults> {
       .select('id,player_name,pubg_id,kills,wins,prize_amount,tournaments(name)')
       .order('created_at', ascending: false).limit(100);
 
+  Future<List<Map<String,dynamic>>> loadTdmMatches() async =>
+    await Supabase.instance.client.from('tdm_matches')
+      .select('id,tournament_id,team_a_id,team_b_id,round1_winner_id,round2_winner_id,round3_winner_id,winner_team_id,status,created_at')
+      .order('created_at', ascending: false).limit(100);
+
+  Future<void> addTdmMatch() async {
+    final tournaments = await loadTournaments();
+    final teams = (await loadTeams()).where((t) => t['mode'] == 'SQUAD').toList();
+    if (tournaments.isEmpty || teams.length < 2) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('تحتاج بطولة وفريقين SQUAD على الأقل قبل إنشاء مواجهة TDM.')));
+      return;
+    }
+    String tournamentId = tournaments.first['id'].toString();
+    String teamA = teams[0]['id'].toString();
+    String teamB = teams[1]['id'].toString();
+    String r1 = 'none', r2 = 'none', r3 = 'none';
+    final ok = await showDialog<bool>(context: context, builder: (ctx) =>
+      StatefulBuilder(builder: (ctx, setDialog) {
+        final a = teams.firstWhere((t) => t['id'].toString() == teamA);
+        final b = teams.firstWhere((t) => t['id'].toString() == teamB);
+        List<DropdownMenuItem<String>> winnerItems() => [
+          const DropdownMenuItem(value: 'none', child: Text('لم تُلعب')),
+          DropdownMenuItem(value: teamA, child: Text(a['name'].toString())),
+          DropdownMenuItem(value: teamB, child: Text(b['name'].toString())),
+        ];
+        return AlertDialog(
+          title: const Text('مواجهة TDM • Best of 3'),
+          content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            DropdownButtonFormField<String>(
+              value: tournamentId, decoration: const InputDecoration(labelText: 'البطولة'),
+              items: tournaments.map((t) => DropdownMenuItem(value: t['id'].toString(), child: Text(t['name'].toString()))).toList(),
+              onChanged: (v) => setDialog(() => tournamentId = v ?? tournamentId)),
+            DropdownButtonFormField<String>(
+              value: teamA, decoration: const InputDecoration(labelText: 'الفريق الأول (SQUAD)'),
+              items: teams.map((t) => DropdownMenuItem(value: t['id'].toString(), child: Text(t['name'].toString()))).toList(),
+              onChanged: (v) => setDialog(() { teamA = v ?? teamA; if (teamA == teamB) teamB = teams.firstWhere((t) => t['id'].toString() != teamA)['id'].toString(); })),
+            DropdownButtonFormField<String>(
+              value: teamB, decoration: const InputDecoration(labelText: 'الفريق الثاني (SQUAD)'),
+              items: teams.where((t) => t['id'].toString() != teamA).map((t) => DropdownMenuItem(value: t['id'].toString(), child: Text(t['name'].toString()))).toList(),
+              onChanged: (v) => setDialog(() => teamB = v ?? teamB)),
+            const Divider(),
+            const Text('حدد الفائز بكل جولة؛ النظام يعلن الفائز بعد انتصارين.'),
+            DropdownButtonFormField<String>(
+              value: r1, decoration: const InputDecoration(labelText: 'الفائز بالجولة الأولى'),
+              items: winnerItems(), onChanged: (v) => setDialog(() => r1 = v ?? 'none')),
+            DropdownButtonFormField<String>(
+              value: r2, decoration: const InputDecoration(labelText: 'الفائز بالجولة الثانية'),
+              items: winnerItems(), onChanged: (v) => setDialog(() => r2 = v ?? 'none')),
+            DropdownButtonFormField<String>(
+              value: r3, decoration: const InputDecoration(labelText: 'الفائز بالجولة الثالثة (عند الحاجة)'),
+              items: winnerItems(), onChanged: (v) => setDialog(() => r3 = v ?? 'none')),
+          ])),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+            ElevatedButton(onPressed: () => Navigator.pop(ctx, r1 != 'none' && r2 != 'none' && teamA != teamB),
+              child: const Text('حفظ المواجهة')),
+          ],
+        );
+      }));
+    if (ok == true) {
+      try {
+        await Supabase.instance.client.from('tdm_matches').insert({
+          'tournament_id': tournamentId, 'team_a_id': teamA, 'team_b_id': teamB,
+          'round1_winner_id': r1 == 'none' ? null : r1,
+          'round2_winner_id': r2 == 'none' ? null : r2,
+          'round3_winner_id': r3 == 'none' ? null : r3,
+        });
+        if (mounted) {
+          setState(() {});
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ المواجهة وحساب الفائز تلقائياً')));
+        }
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ المواجهة: ' + e.toString())));
+      }
+    }
+  }
+
   Future<void> addResult() async {
     final tournaments = await loadTournaments();
     if (tournaments.isEmpty) {
@@ -317,21 +395,57 @@ class _AdminResultsState extends State<AdminResults> {
 
   @override
   Widget build(BuildContext context) => Column(children: [
-    Padding(padding: const EdgeInsets.all(12), child: SizedBox(width: double.infinity,
-      child: ElevatedButton.icon(onPressed: addResult, icon: const Icon(Icons.add), label: const Text('إضافة نتيجة')))),
-    Expanded(child: FutureBuilder<List<Map<String,dynamic>>>(
-      future: loadResults(),
-      builder: (context, s) {
-        if (s.hasError) return const Center(child: Text('تعذر تحميل النتائج'));
-        if (!s.hasData) return const Center(child: CircularProgressIndicator());
-        return ListView(children: s.data!.map((r) {
-          final t = r['tournaments'] as Map<String,dynamic>?;
-          return Card(color: adminPanel, child: ListTile(
-            title: Text((r['player_name'] ?? '').toString()),
-            subtitle: Text('PUBG ID: ' + (r['pubg_id'] ?? '').toString() + ' • ' + (t?['name'] ?? '-').toString()),
-            trailing: Text('K ' + (r['kills'] ?? 0).toString() + ' / W ' + (r['wins'] ?? 0).toString()),
-          ));
-        }).toList());
-      })),
+    Padding(padding: const EdgeInsets.all(12), child: Column(children: [
+      SizedBox(width: double.infinity, child: ElevatedButton.icon(
+        onPressed: addResult, icon: const Icon(Icons.add), label: const Text('إضافة نتيجة Classic'))),
+      const SizedBox(height: 8),
+      SizedBox(width: double.infinity, child: OutlinedButton.icon(
+        onPressed: addTdmMatch, icon: const Icon(Icons.sports_mma), label: const Text('إضافة مواجهة TDM • Best of 3'))),
+    ])),
+    Expanded(child: ListView(children: [
+      const Padding(padding: EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        child: Text('مواجهات TDM', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
+      FutureBuilder<List<Map<String,dynamic>>>(
+        future: loadTdmMatches(),
+        builder: (context, s) {
+          if (s.hasError) return const Padding(padding: EdgeInsets.all(12), child: Text('تعذر تحميل مواجهات TDM. تأكد من تطبيق ملف SQL.'));
+          if (!s.hasData) return const Center(child: CircularProgressIndicator());
+          if (s.data!.isEmpty) return const Padding(padding: EdgeInsets.all(12), child: Text('لا توجد مواجهات TDM بعد'));
+          return Column(children: s.data!.map((m) {
+            final a = (m['team_a_id'] ?? '').toString();
+            final b = (m['team_b_id'] ?? '').toString();
+            final winner = (m['winner_team_id'] ?? '').toString();
+            final status = (m['status'] ?? 'scheduled').toString();
+            final aWins = [m['round1_winner_id'],m['round2_winner_id'],m['round3_winner_id']].where((v) => v == a).length;
+            final bWins = [m['round1_winner_id'],m['round2_winner_id'],m['round3_winner_id']].where((v) => v == b).length;
+            final aShort = a.substring(0, a.length > 8 ? 8 : a.length);
+            final bShort = b.substring(0, b.length > 8 ? 8 : b.length);
+            return Card(color: adminPanel, child: ListTile(
+              leading: Icon(status == 'completed' ? Icons.emoji_events : Icons.sports_mma,
+                color: status == 'completed' ? const Color(0xFFFFC928) : Colors.white70),
+              title: Text('فريق ' + aShort + '  ' + aWins.toString() + ' - ' + bWins.toString() + '  فريق ' + bShort),
+              subtitle: Text(status == 'completed' ? 'الفائز: ' + (winner == a ? 'الفريق الأول' : 'الفريق الثاني') : 'المواجهة جارية أو بانتظار الجولات'),
+              trailing: Text(status == 'completed' ? 'فائز' : 'TDM'),
+            ));
+          }).toList());
+        }),
+      const Divider(),
+      const Padding(padding: EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        child: Text('نتائج Classic', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
+      FutureBuilder<List<Map<String,dynamic>>>(
+        future: loadResults(),
+        builder: (context, s) {
+          if (s.hasError) return const Center(child: Text('تعذر تحميل النتائج'));
+          if (!s.hasData) return const Center(child: CircularProgressIndicator());
+          return Column(children: s.data!.map((r) {
+            final t = r['tournaments'] as Map<String,dynamic>?;
+            return Card(color: adminPanel, child: ListTile(
+              title: Text((r['player_name'] ?? '').toString()),
+              subtitle: Text('PUBG ID: ' + (r['pubg_id'] ?? '').toString() + ' • ' + (t?['name'] ?? '-').toString()),
+              trailing: Text('K ' + (r['kills'] ?? 0).toString() + ' / W ' + (r['wins'] ?? 0).toString()),
+            ));
+          }).toList());
+        }),
+    ])),
   ]);
 }
