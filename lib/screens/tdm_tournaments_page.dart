@@ -18,6 +18,7 @@ class _TdmTournamentsPageState extends State<TdmTournamentsPage> {
           .from('tournaments')
           .select()
           .eq('mode', 'TDM')
+          .neq('status', 'cancelled')
           .order('start_at');
 
   @override
