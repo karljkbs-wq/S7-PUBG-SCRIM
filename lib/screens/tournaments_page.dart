@@ -8,11 +8,20 @@ class TournamentsPage extends StatefulWidget {
 }
 class _TournamentsPageState extends State<TournamentsPage> {
   late Future<List<Map<String,dynamic>>> future;
+  String search = '';
+  String filter = 'الكل';
+
   Future<List<Map<String,dynamic>>> load() async =>
     await Supabase.instance.client.from('tournaments').select().order('start_at');
+
   @override
   void initState() { super.initState(); future = load(); }
-  Future<void> refresh() async { setState(() => future = load()); await future; }
+
+  Future<void> refresh() async {
+    final next = load();
+    setState(() => future = next);
+    await next;
+  }
 
   @override
   Widget build(BuildContext context) => RefreshIndicator(
@@ -22,14 +31,59 @@ class _TournamentsPageState extends State<TournamentsPage> {
       builder: (context, s) {
         if (s.hasError) return ListView(children: const [
           SizedBox(height: 100),
-          Center(child: Text('تعذر تحميل البطولات. تأكد من إعداد قاعدة البيانات.')),
+          Center(child: Icon(Icons.cloud_off, size: 42, color: Colors.white38)),
+          SizedBox(height: 12),
+          Center(child: Text('تعذر تحميل البطولات. اسحب للأسفل لإعادة المحاولة.')),
         ]);
         if (!s.hasData) return const Center(child: CircularProgressIndicator());
-        if (s.data!.isEmpty) return ListView(children: const [
-          SizedBox(height: 100), Center(child: Text('لا توجد بطولات حالياً')),
-        ]);
-        return ListView(padding: const EdgeInsets.all(14),
-          children: s.data!.map((r) => TournamentCard(row: r)).toList());
+        final rows = s.data!.where((r) {
+          final status = (r['status'] ?? 'open').toString().toLowerCase();
+          final text = '${r['name'] ?? ''} ${r['map_name'] ?? ''} ${r['mode'] ?? ''}'.toLowerCase();
+          final matchesSearch = text.contains(search.trim().toLowerCase());
+          final matchesFilter = filter == 'الكل' ||
+              (filter == 'مفتوحة' && status == 'open') ||
+              (filter == 'مباشر' && status == 'live') ||
+              (filter == 'منتهية' && status == 'completed');
+          return matchesSearch && matchesFilter;
+        }).toList();
+
+        return ListView(
+          padding: const EdgeInsets.all(14),
+          children: [
+            TextField(
+              onChanged: (v) => setState(() => search = v),
+              decoration: InputDecoration(
+                hintText: 'ابحث عن بطولة أو خريطة أو نمط',
+                prefixIcon: const Icon(Icons.search, color: Color(0xFFFFC928)),
+                suffixIcon: search.isEmpty ? null : IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => setState(() => search = ''),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 4, children: ['الكل','مفتوحة','مباشر','منتهية'].map((v) =>
+              ChoiceChip(
+                label: Text(v),
+                selected: filter == v,
+                selectedColor: const Color(0xFF72551B),
+                backgroundColor: const Color(0xFF111A2A),
+                labelStyle: TextStyle(
+                  color: filter == v ? const Color(0xFFFFD76A) : Colors.white70,
+                  fontWeight: FontWeight.bold,
+                ),
+                onSelected: (_) => setState(() => filter = v),
+              )).toList()),
+            const SizedBox(height: 10),
+            if (rows.isEmpty)
+              const Padding(
+                padding: EdgeInsets.only(top: 70),
+                child: Center(child: Text('ماكو بطولات تطابق البحث حالياً')),
+              )
+            else
+              ...rows.map((r) => TournamentCard(row: r)),
+          ],
+        );
       },
     ),
   );
@@ -109,9 +163,9 @@ class _TournamentCardState extends State<TournamentCard> {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: const Color(0xFF171126),
+        color: const Color(0xFF111A2A),
         borderRadius: BorderRadius.circular(19),
-        border: Border.all(color: const Color(0xFF392653)),
+        border: Border.all(color: const Color(0xFF34445C)),
         boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.22), blurRadius: 14, offset: const Offset(0, 7))],
       ),
       child: ClipRRect(
@@ -121,14 +175,14 @@ class _TournamentCardState extends State<TournamentCard> {
             Image.network(banner, width: double.infinity, height: compact ? 105 : 145, fit: BoxFit.cover,
               errorBuilder: (context, error, stack) => Container(
                 height: compact ? 70 : 90,
-                color: const Color(0xFF281A40),
+                color: const Color(0xFF17263B),
                 child: const Center(child: Icon(Icons.emoji_events, color: Color(0xFFB88BFF), size: 34)),
               ))
           else
             Container(
               height: compact ? 72 : 96,
               decoration: const BoxDecoration(
-                gradient: LinearGradient(colors: [Color(0xFF43206F), Color(0xFF171126)]),
+                gradient: LinearGradient(colors: [Color(0xFF1B3552), Color(0xFF101B2D)]),
               ),
               child: const Center(child: Icon(Icons.emoji_events, color: Color(0xFFFFC928), size: 36)),
             ),
@@ -140,7 +194,7 @@ class _TournamentCardState extends State<TournamentCard> {
                   style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900))),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(color: const Color(0xFF39205F), borderRadius: BorderRadius.circular(20)),
+                  decoration: BoxDecoration(color: const Color(0xFF26364B), borderRadius: BorderRadius.circular(20)),
                   child: Text(mode, style: const TextStyle(color: Color(0xFFD8C0FF), fontSize: 11, fontWeight: FontWeight.bold)),
                 ),
               ]),
@@ -164,7 +218,7 @@ class _TournamentCardState extends State<TournamentCard> {
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(color: const Color(0xFF211735), borderRadius: BorderRadius.circular(13)),
+                decoration: BoxDecoration(color: const Color(0xFF0B1422), borderRadius: BorderRadius.circular(13)),
                 child: Row(children: [
                   const Icon(Icons.emoji_events, color: Color(0xFFFFC928), size: 20),
                   const SizedBox(width: 7),
