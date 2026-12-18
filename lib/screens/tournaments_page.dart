@@ -206,9 +206,9 @@ class _RegistrationButtonState extends State<_RegistrationButton> {
       );
     }
     if (_registered) {
-      return const ElevatedButton.icon(
+      return ElevatedButton.icon(
         onPressed: null,
-        icon: Icon(Icons.check_circle),
+        icon: const Icon(Icons.check_circle),
         label: Text('مسجل بالبطولة'),
       );
     }
