@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'tournaments_page.dart';
+import 'tdm_bracket_widget.dart';
 
 class TdmTournamentsPage extends StatefulWidget {
   const TdmTournamentsPage({super.key});
@@ -71,7 +72,7 @@ class _TdmTournamentsPageState extends State<TdmTournamentsPage> {
                     Text('TDM 1V1', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
                   ]),
                   SizedBox(height: 8),
-                  Text('مواجهة لاعب ضد لاعب • مقعدان فقط لكل بطولة',
+                  Text('مواجهة لاعب ضد لاعب • 16 لاعباً لكل بطولة',
                     style: TextStyle(color: Colors.white70)),
                   SizedBox(height: 4),
                   Text('الفوز Best of 3 — أول لاعب يفوز بجولتين يحسم المواجهة',
@@ -86,7 +87,10 @@ class _TdmTournamentsPageState extends State<TdmTournamentsPage> {
                 child: Center(child: Text('لا توجد بطولات TDM منشورة حالياً')),
               )
             else
-              ...rows.map((row) => TournamentCard(row: row)),
+              ...rows.expand((row) => [
+                TournamentCard(row: row),
+                TdmBracketWidget(tournamentId: row['id'].toString()),
+              ]),
           ],
         );
       },
