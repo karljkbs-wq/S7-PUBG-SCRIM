@@ -59,14 +59,19 @@ class _AdminTournamentsState extends State<AdminTournaments> {
           DropdownButtonFormField<String>(
             value: mode,
             decoration: const InputDecoration(labelText: 'النمط'),
-            items: ['SOLO','DUO','SQUAD'].map((v) => DropdownMenuItem(value:v, child:Text(v))).toList(),
-            onChanged: (v) => setDialog(() => mode = v ?? 'SOLO')),
+            items: ['SOLO','DUO','SQUAD','TDM'].map((v) => DropdownMenuItem(value:v, child:Text(v))).toList(),
+            onChanged: (v) => setDialog(() {
+              mode = v ?? 'SOLO';
+              slots.text = mode == 'TDM' ? '2' : '100';
+            })),
           TextField(controller: map, decoration: const InputDecoration(labelText: 'الخريطة')),
           TextField(controller: banner, decoration: const InputDecoration(labelText: 'رابط صورة البطولة (اختياري)')),
           TextField(controller: prize, keyboardType: TextInputType.number,
             decoration: const InputDecoration(labelText: 'مجموع الجوائز')),
           TextField(controller: slots, keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'عدد المقاعد')),
+            readOnly: mode == 'TDM',
+            decoration: InputDecoration(labelText: 'عدد المقاعد',
+              helperText: mode == 'TDM' ? 'بطولة TDM 1V1: لاعبان فقط' : null)),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () async {
