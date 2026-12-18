@@ -1,3 +1,15 @@
+-- Keep the TDM_1V1 mode enabled on installations where the old check is still present.
+alter table public.tournaments drop constraint if exists tournaments_mode_check;
+alter table public.tournaments
+  add constraint tournaments_mode_check
+  check (mode in ('SOLO','DUO','SQUAD','TDM_1V1'));
+
+-- Bring the older registration table shape up to the fields already used by the app.
+alter table public.tournament_registrations
+  add column if not exists pubg_id text,
+  add column if not exists team_name text,
+  add column if not exists created_at timestamptz not null default now();
+
 -- S7 SCRIM: isolated TDM 1V1 schema.
 -- Keeps the existing public.tdm_matches table (used by team-based modes) untouched.
 -- Safe to re-run.
