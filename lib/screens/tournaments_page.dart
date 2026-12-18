@@ -389,17 +389,18 @@ Future<void> _register(BuildContext context, Map<String,dynamic> tournament,
   final pubg = TextEditingController();
   String? teamId;
   String? teamName;
-  if (!['SOLO', 'TDM'].contains((tournament['mode'] ?? 'SOLO').toString())) {
+  if ((tournament['mode'] ?? 'SOLO').toString() != 'SOLO') {
     try {
       final membership = await client.from('team_members')
         .select('team_id,role,teams(name,mode)').eq('user_id',user.id).maybeSingle();
       if (membership == null) throw Exception('NO_TEAM');
       final team = Map<String,dynamic>.from(membership['teams'] as Map);
-      if (team['mode'] != tournament['mode'] || membership['role'] != 'leader') throw Exception('WRONG_TEAM');
+      final requiredTeamMode = tournament['mode'] == 'TDM' ? 'DUO' : tournament['mode'];
+      if (team['mode'] != requiredTeamMode || membership['role'] != 'leader') throw Exception('WRONG_TEAM');
       teamId = membership['team_id'].toString();
       teamName = (team['name'] ?? '').toString();
     } catch (_) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('بطولة ${tournament['mode']}: لازم تكون قائد فريق مكتمل من نفس النمط.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('بطولة ${tournament['mode']}: لازم تكون قائد فريق DUO مكتمل من لاعبين اثنين.')));
       name.dispose(); pubg.dispose(); return;
     }
   }
