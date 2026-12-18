@@ -45,42 +45,48 @@ class _TdmMatchesPageState extends State<TdmMatchesPage> {
   }
 
   Future<void> _createMatch() async {
-    final tournaments = await _loadTournaments();
-    if (!mounted) return;
-    if (tournaments.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('أنشئ بطولة TDM 1V1 أولاً')));
-      return;
-    }
-    final tournamentId = selectedTournament ??
-        tournaments.first['id'].toString();
-
-    final players = await client.from('tournament_registrations')
-        .select('id,player_name')
-        .eq('tournament_id', tournamentId)
-        .order('created_at');
-
-    if (!mounted) return;
-    if (players.length != 2) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('لازم يكتمل تسجيل لاعبين اثنين قبل إنشاء المواجهة')));
-      return;
-    }
-
     try {
+      final tournaments = await _loadTournaments();
+      if (!mounted) return;
+      if (tournaments.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('أنشئ بطولة TDM 1V1 أولاً')));
+        return;
+      }
+
+      final tournamentId = tournaments.any(
+              (t) => t['id'].toString() == selectedTournament)
+          ? selectedTournament!
+          : tournaments.first['id'].toString();
+
+      final players = await client.from('tournament_registrations')
+          .select('id,player_name')
+          .eq('tournament_id', tournamentId)
+          .order('created_at');
+
+      if (!mounted) return;
+      if (players.length != 2) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+            'عدد المسجلين حالياً: ${players.length}. لازم يكونون لاعبين اثنين بالضبط.')));
+        return;
+      }
+
       await client.from('tdm_1v1_matches').insert({
         'tournament_id': tournamentId,
         'player1_registration_id': players[0]['id'],
         'player2_registration_id': players[1]['id'],
       });
+
       if (!mounted) return;
+      setState(() => selectedTournament = tournamentId);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('تم إنشاء المواجهة والجولات الثلاث')));
       await _refresh();
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('تعذر إنشاء المواجهة. تحقق من صلاحيات الأدمن أو وجود مواجهة سابقة.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('تعذر إنشاء المواجهة: $error')));
     }
   }
 
