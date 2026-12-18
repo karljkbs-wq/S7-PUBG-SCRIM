@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-const adminPurple = Color(0xFF9B5CFF);
+const adminPurple = Color(0xFFFFC928);
 
 class AdminLoginScreen extends StatefulWidget {
   const AdminLoginScreen({super.key});
@@ -71,10 +71,10 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF090914),
+      backgroundColor: const Color(0xFF070B14),
       appBar: AppBar(
         title: const Text('دخول الأدمن'),
-        backgroundColor: const Color(0xFF1B1730),
+        backgroundColor: const Color(0xFF111A2A),
       ),
       body: Padding(
         padding: const EdgeInsets.all(22),
