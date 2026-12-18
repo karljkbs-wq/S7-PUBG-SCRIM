@@ -13,7 +13,7 @@ class _TournamentsPageState extends State<TournamentsPage> {
   String filter = 'الكل';
 
   Future<List<Map<String,dynamic>>> load() async =>
-    await Supabase.instance.client.from('tournaments').select().order('start_at');
+    await Supabase.instance.client.from('tournaments').select().neq('status', 'cancelled').order('start_at');
 
   @override
   void initState() { super.initState(); future = load(); }
@@ -105,7 +105,7 @@ class TournamentsPreview extends StatelessWidget {
     },
   );
   Future<List<Map<String,dynamic>>> _loadPreview() async =>
-    await Supabase.instance.client.from('tournaments').select().order('start_at').limit(3);
+    await Supabase.instance.client.from('tournaments').select().neq('status', 'cancelled').order('start_at').limit(3);
 }
 
 class TournamentCard extends StatefulWidget {
