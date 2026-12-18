@@ -176,7 +176,7 @@ class _TournamentCardState extends State<TournamentCard> {
               errorBuilder: (context, error, stack) => Container(
                 height: compact ? 70 : 90,
                 color: const Color(0xFF17263B),
-                child: const Center(child: Icon(Icons.emoji_events, color: Color(0xFFB88BFF), size: 34)),
+                child: const Center(child: Icon(Icons.emoji_events, color: Color(0xFFFFD76A), size: 34)),
               ))
           else
             Container(
@@ -195,12 +195,12 @@ class _TournamentCardState extends State<TournamentCard> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(color: const Color(0xFF26364B), borderRadius: BorderRadius.circular(20)),
-                  child: Text(mode, style: const TextStyle(color: Color(0xFFD8C0FF), fontSize: 11, fontWeight: FontWeight.bold)),
+                  child: Text(mode, style: const TextStyle(color: Color(0xFFFFD76A), fontSize: 11, fontWeight: FontWeight.bold)),
                 ),
               ]),
               const SizedBox(height: 10),
               Row(children: [
-                const Icon(Icons.map_outlined, size: 16, color: Color(0xFFB88BFF)),
+                const Icon(Icons.map_outlined, size: 16, color: Color(0xFFFFD76A)),
                 const SizedBox(width: 5),
                 Expanded(child: Text((row['map_name'] ?? 'غير محددة').toString(), style: const TextStyle(color: Colors.white70))),
                 const Icon(Icons.circle, size: 7, color: Color(0xFF35D07F)),
@@ -226,7 +226,7 @@ class _TournamentCardState extends State<TournamentCard> {
                   const Spacer(),
                   Text((row['prize_pool'] ?? 0).toString(), style: const TextStyle(color: Color(0xFFFFD34D), fontWeight: FontWeight.w900, fontSize: 17)),
                   const SizedBox(width: 12),
-                  const Icon(Icons.groups_2_outlined, color: Color(0xFFB88BFF), size: 18),
+                  const Icon(Icons.groups_2_outlined, color: Color(0xFFFFD76A), size: 18),
                   const SizedBox(width: 4),
                   const Text('المشاركون', style: TextStyle(color: Colors.white60, fontSize: 11)),
                   const SizedBox(width: 5),
