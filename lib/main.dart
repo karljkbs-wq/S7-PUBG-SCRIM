@@ -13,9 +13,9 @@ import 'screens/settings_page.dart';
 
 const supabaseUrl = 'https://bxbmjepfqwxvibwyieyw.supabase.co';
 const supabaseKey = 'sb_publishable_mbZYLyYsM1JQBeXSmxpPxg_JGQUYuJf';
-const purple = Color(0xFF9B5CFF);
-const bg = Color(0xFF0B0714);
-const panel = Color(0xFF1B1230);
+const purple = Color(0xFFFFC928);
+const bg = Color(0xFF070B14);
+const panel = Color(0xFF111A2A);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -44,7 +44,7 @@ class S7App extends StatelessWidget {
         iconTheme: IconThemeData(color: Colors.white),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: const Color(0xFF100B1D),
+        backgroundColor: const Color(0xFF0B1220),
         indicatorColor: purple.withOpacity(0.25),
         height: 68,
         labelTextStyle: MaterialStateProperty.resolveWith((states) =>
@@ -52,9 +52,9 @@ class S7App extends StatelessWidget {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: const Color(0xFF171126),
+        fillColor: const Color(0xFF101827),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF30234A))),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF25344A))),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: purple, width: 1.5)),
         labelStyle: const TextStyle(color: Colors.white70),
       ),
@@ -70,7 +70,7 @@ class S7App extends StatelessWidget {
       ),
       snackBarTheme: const SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: Color(0xFF261A3B),
+        backgroundColor: Color(0xFF172235),
       ),
     ),
     home: const S7Home(),
@@ -157,7 +157,7 @@ class HomePage extends StatelessWidget {
         Container(
           width: 46, height: 46,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [Color(0xFF9B5CFF), Color(0xFF5425B5)]),
+            gradient: const LinearGradient(colors: [Color(0xFFFFD95A), Color(0xFFB77A12)]),
             borderRadius: BorderRadius.circular(15),
           ),
           child: const Icon(Icons.emoji_events, color: Color(0xFFFFD34D), size: 27),
@@ -182,11 +182,11 @@ class HomePage extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: const LinearGradient(
             begin: Alignment.topLeft, end: Alignment.bottomRight,
-            colors: [Color(0xFF54269A), Color(0xFF211239), Color(0xFF120D20)],
+            colors: [Color(0xFF1B3552), Color(0xFF101B2D), Color(0xFF0A111D)],
           ),
           borderRadius: BorderRadius.circular(23),
-          border: Border.all(color: purple.withOpacity(0.45)),
-          boxShadow: [BoxShadow(color: purple.withOpacity(0.16), blurRadius: 24, offset: const Offset(0, 10))],
+          border: Border.all(color: const Color(0xFFFFC928).withOpacity(0.42)),
+          boxShadow: [BoxShadow(color: const Color(0xFF000000).withOpacity(0.30), blurRadius: 24, offset: const Offset(0, 10))],
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
