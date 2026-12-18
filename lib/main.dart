@@ -6,10 +6,9 @@ import 'admin/admin_login_screen.dart';
 import 'screens/tournaments_page.dart';
 import 'screens/leaderboard_page.dart';
 import 'screens/teams_page.dart';
-import 'screens/community_page.dart';
 import 'screens/player_profile_page.dart';
-import 'screens/notifications_page.dart';
 import 'screens/settings_page.dart';
+import 'screens/tdm_tournaments_page.dart';
 
 const supabaseUrl = 'https://bxbmjepfqwxvibwyieyw.supabase.co';
 const supabaseKey = 'sb_publishable_mbZYLyYsM1JQBeXSmxpPxg_JGQUYuJf';
@@ -109,13 +108,12 @@ class _S7HomeState extends State<S7Home> {
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
-      HomePage(arabic: arabic, onNotifications: () => setState(() => tab = 6)),
+      HomePage(arabic: arabic, onNotifications: () => setState(() => tab = 4)),
       const TournamentsPage(),
       const LeaderboardPage(),
       const TeamsPage(),
-      const CommunityPage(),
+      const TdmTournamentsPage(),
       ProfilePage(onAdminLogin: openAdminLogin, onAuthChanged: checkAdmin),
-      const NotificationsPage(),
       SettingsPage(arabic: arabic, onLanguageChanged: (value) => setState(() => arabic = value)),
       if (isAdmin) const AdminScreen(),
     ];
@@ -124,9 +122,8 @@ class _S7HomeState extends State<S7Home> {
       NavigationDestination(icon: const Icon(Icons.emoji_events_outlined), label: tr('البطولات','Tournaments')),
       NavigationDestination(icon: const Icon(Icons.leaderboard_outlined), label: tr('التصنيف','Ranking')),
       NavigationDestination(icon: const Icon(Icons.groups_outlined), label: tr('الفرق','Teams')),
-      NavigationDestination(icon: const Icon(Icons.campaign_outlined), label: tr('المجتمع','Community')),
+      NavigationDestination(icon: const Icon(Icons.sports_esports_outlined), label: tr('بطولات TDM','TDM')),
       NavigationDestination(icon: const Icon(Icons.person_outline), label: tr('حسابي','Profile')),
-      NavigationDestination(icon: const Icon(Icons.notifications_none), label: tr('الإشعارات','Alerts')),
       NavigationDestination(icon: const Icon(Icons.settings_outlined), label: tr('الإعدادات','Settings')),
       if (isAdmin) NavigationDestination(icon: const Icon(Icons.admin_panel_settings), label: tr('الإدارة','Admin')),
     ];
@@ -170,9 +167,9 @@ class HomePage extends StatelessWidget {
         Container(
           decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(13)),
           child: IconButton(
-            tooltip: arabic ? 'الإشعارات' : 'Notifications',
+            tooltip: arabic ? 'بطولات TDM' : 'TDM tournaments',
             onPressed: onNotifications,
-            icon: const Icon(Icons.notifications_none, color: Color(0xFFFFC928)),
+            icon: const Icon(Icons.sports_esports, color: Color(0xFFFFC928)),
           ),
         ),
       ]),
