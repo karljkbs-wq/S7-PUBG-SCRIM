@@ -62,14 +62,21 @@ class _PlayerProfilePageState extends State<PlayerProfilePage> {
       return;
     }
     try {
-      final row = await client.from('profiles').select()
+      var row = await client.from('profiles').select()
           .eq('user_id', user.id).maybeSingle();
-      if (row != null) {
-        name.text = (row['player_name'] ?? '').toString();
-        pubgId.text = (row['pubg_id'] ?? '').toString();
-        bio.text = (row['bio'] ?? '').toString();
-        plusActive = row['plus_until'] != null && DateTime.tryParse(row['plus_until'].toString())?.isAfter(DateTime.now()) == true;
+      // New accounts may not have a profile row yet. Create only the empty
+      // default row; never overwrite an existing player name or PUBG ID.
+      if (row == null) {
+        await client.from('profiles').insert({'user_id': user.id});
+        row = await client.from('profiles').select()
+            .eq('user_id', user.id).single();
       }
+      name.text = (row['player_name'] ?? '').toString();
+      pubgId.text = (row['pubg_id'] ?? '').toString();
+      bio.text = (row['bio'] ?? '').toString();
+      plusActive = row['plus_until'] != null &&
+          DateTime.tryParse(row['plus_until'].toString())
+              ?.isAfter(DateTime.now()) == true;
       if (pubgId.text.isNotEmpty) {
         stats = await client.from('leaderboard').select()
             .eq('pubg_id', pubgId.text).maybeSingle();
