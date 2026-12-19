@@ -36,7 +36,7 @@ jobs:
                   lines[i] = re.sub(r'version "[^"]+"', 'version "8.13.2"', line)
               elif 'id("org.jetbrains.kotlin.android")' in line and 'version' in line:
                   lines[i] = re.sub(r'version "[^"]+"', 'version "2.2.20"', line)
-          s = "\\n".join(lines) + "\\n"
+          s = "\n".join(lines) + "\n"
           settings.write_text(s)
           print('Pinned Gradle 8.14.3, AGP 8.13.2, Kotlin 2.2.20')
           PY
