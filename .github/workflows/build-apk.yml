@@ -30,8 +30,13 @@ jobs:
           wrapper.write_text(w)
           settings = Path('android/settings.gradle.kts')
           s = settings.read_text()
-          s = re.sub(r'(id\\("com\\.android\\.application"\\)\\s+version\\s+")([^"]+)(")', r'\\g<1>8.13.2\\g<3>', s)
-          s = re.sub(r'(id\\("org\\.jetbrains\\.kotlin\\.android"\\)\\s+version\\s+")([^"]+)(")', r'\\g<1>2.2.20\\g<3>', s)
+          lines = s.splitlines()
+          for i, line in enumerate(lines):
+              if 'id("com.android.application")' in line and 'version' in line:
+                  lines[i] = re.sub(r'version "[^"]+"', 'version "8.13.2"', line)
+              elif 'id("org.jetbrains.kotlin.android")' in line and 'version' in line:
+                  lines[i] = re.sub(r'version "[^"]+"', 'version "2.2.20"', line)
+          s = "\\n".join(lines) + "\\n"
           settings.write_text(s)
           print('Pinned Gradle 8.14.3, AGP 8.13.2, Kotlin 2.2.20')
           PY
