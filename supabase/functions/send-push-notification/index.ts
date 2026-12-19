@@ -40,8 +40,8 @@ Deno.serve(async (req) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     // Use a dedicated secret containing the project's DEFAULT publishable key.
-    const publishableKey = Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
-    if (!publishableKey) throw new Error("SUPABASE_PUBLISHABLE_KEY secret is missing");
+    const publishableKey = Deno.env.get("APP_PUBLISHABLE_KEY");
+    if (!publishableKey) throw new Error("APP_PUBLISHABLE_KEY secret is missing");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const adminClient = createClient(supabaseUrl, serviceKey);
     const userClient = createClient(supabaseUrl, publishableKey, {
