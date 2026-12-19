@@ -31,6 +31,11 @@ alter table public.billing_orders enable row level security;
 drop policy if exists billing_orders_read_own on public.billing_orders;
 create policy billing_orders_read_own on public.billing_orders
   for select to authenticated using (user_id=auth.uid());
+drop policy if exists billing_orders_read_admin on public.billing_orders;
+create policy billing_orders_read_admin on public.billing_orders
+  for select to authenticated using (
+    exists (select 1 from public.admins a where a.user_id=auth.uid())
+  );
 drop policy if exists billing_orders_create_own on public.billing_orders;
 create policy billing_orders_create_own on public.billing_orders
   for insert to authenticated with check (
