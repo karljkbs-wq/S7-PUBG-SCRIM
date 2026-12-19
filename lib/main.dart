@@ -11,7 +11,7 @@ import 'screens/community_page.dart';
 import 'screens/player_profile_page.dart';
 
 const supabaseUrl = 'https://bxbmjepfqwxvibwyieyw.supabase.co';
-const supabaseKey = 'sb_publishable_a8TFElTgNZkSG2mIHVS4eA_WT4Li4mN';
+const supabaseKey = 'sb_publishable_mbZYLyYsM1JQBeXSmxpPxg_JGQUYuJf';
 const purple = Color(0xFF9B5CFF);
 const bg = Color(0xFF0B0714);
 const panel = Color(0xFF1B1230);
