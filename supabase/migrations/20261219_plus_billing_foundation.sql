@@ -1,5 +1,45 @@
 -- S7 SCRIM PLUS and profile-change billing foundation.
 -- Payment is intentionally manual/test-mode until a trusted payment provider is configured.
+
+-- Create the profile table expected by the app if the base schema was not applied.
+create table if not exists public.profiles (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  player_name text not null default '',
+  pubg_id text not null default '',
+  bio text not null default '',
+  avatar_url text,
+  updated_at timestamptz not null default now(),
+  plus_until timestamptz
+);
+alter table public.profiles enable row level security;
+
+drop policy if exists profiles_public_read on public.profiles;
+create policy profiles_public_read on public.profiles
+  for select to anon, authenticated using (true);
+drop policy if exists profiles_insert_self on public.profiles;
+create policy profiles_insert_self on public.profiles
+  for insert to authenticated with check (user_id=auth.uid());
+drop policy if exists profiles_update_self on public.profiles;
+create policy profiles_update_self on public.profiles
+  for update to authenticated using (user_id=auth.uid()) with check (user_id=auth.uid());
+
+-- Backfill player data from existing tables without overwriting existing profiles.
+insert into public.profiles(user_id, player_name, pubg_id)
+select tm.user_id, tm.player_name, tm.pubg_id
+from public.team_members tm
+where tm.user_id is not null
+on conflict(user_id) do nothing;
+
+insert into public.profiles(user_id, player_name, pubg_id)
+select distinct on (tr.user_id) tr.user_id, tr.player_name, tr.pubg_id
+from public.tournament_registrations tr
+where tr.user_id is not null
+order by tr.user_id, tr.created_at desc
+on conflict(user_id) do nothing;
+
+grant select, insert on public.profiles to anon, authenticated;
+grant update (bio, avatar_url) on public.profiles to authenticated;
+
 create table if not exists public.billing_orders (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -25,7 +65,6 @@ create table if not exists public.billing_orders (
   )
 );
 
-alter table public.profiles add column if not exists plus_until timestamptz;
 alter table public.billing_orders enable row level security;
 
 create index if not exists billing_orders_user_created_idx
