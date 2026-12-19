@@ -28,6 +28,11 @@ create table if not exists public.billing_orders (
 alter table public.profiles add column if not exists plus_until timestamptz;
 alter table public.billing_orders enable row level security;
 
+create index if not exists billing_orders_user_created_idx
+  on public.billing_orders(user_id,created_at desc);
+create index if not exists billing_orders_status_created_idx
+  on public.billing_orders(status,created_at desc);
+
 drop policy if exists billing_orders_read_own on public.billing_orders;
 create policy billing_orders_read_own on public.billing_orders
   for select to authenticated using (user_id=auth.uid());
@@ -69,8 +74,8 @@ begin
       where user_id=v_order.user_id;
     end if;
     if v_order.product_key in ('plus_monthly','plus_yearly') then
-      insert into public.profiles(user_id,player_name,pubg_id,plus_until)
-      values(v_order.user_id,'','',now()+case when v_order.product_key='plus_monthly' then interval '1 month' else interval '1 year' end)
+      insert into public.profiles(user_id,plus_until)
+      values(v_order.user_id,now()+case when v_order.product_key='plus_monthly' then interval '1 month' else interval '1 year' end)
       on conflict(user_id) do update set
         plus_until=greatest(coalesce(public.profiles.plus_until,now()),now())+
           case when v_order.product_key='plus_monthly' then interval '1 month' else interval '1 year' end,
