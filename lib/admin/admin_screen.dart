@@ -16,7 +16,7 @@ class _AdminScreenState extends State<AdminScreen> {
   int section = 0;
   @override
   Widget build(BuildContext context) {
-    final pages = [const AdminTournaments(), const AdminRegistrations(), const AdminResults(), const TdmMatchesPage(), const AdminContentPage()];
+    final pages = [const AdminTournaments(), const AdminRegistrations(), const AdminResults(), const TdmMatchesPage(), const AdminContentPage(), const AdminBillingOrders()];
     return Scaffold(
       backgroundColor: adminBg,
       appBar: AppBar(title: const Text('S7 SCRIM M7MD ADMIN'), backgroundColor: adminPanel),
@@ -30,6 +30,7 @@ class _AdminScreenState extends State<AdminScreen> {
           NavigationDestination(icon: Icon(Icons.leaderboard), label: 'النتائج'),
           NavigationDestination(icon: Icon(Icons.sports_esports), label: 'مواجهات TDM'),
           NavigationDestination(icon: Icon(Icons.campaign), label: 'المحتوى والدعم'),
+          NavigationDestination(icon: Icon(Icons.receipt_long), label: 'طلبات الدفع'),
         ]),
     );
   }
@@ -298,4 +299,94 @@ class _AdminResultsState extends State<AdminResults> {
         }).toList());
       })),
   ]);
+}
+
+
+class AdminBillingOrders extends StatefulWidget {
+  const AdminBillingOrders({super.key});
+  @override
+  State<AdminBillingOrders> createState() => _AdminBillingOrdersState();
+}
+
+class _AdminBillingOrdersState extends State<AdminBillingOrders> {
+  late Future<List<Map<String, dynamic>>> orders = load();
+  Future<List<Map<String, dynamic>>> load() async =>
+      await Supabase.instance.client.from('billing_orders').select()
+          .order('created_at', ascending: false).limit(200);
+
+  String productLabel(Map<String, dynamic> row) {
+    switch ((row['product_key'] ?? '').toString()) {
+      case 'plus_monthly': return 'PLUS شهري';
+      case 'plus_yearly': return 'PLUS سنوي';
+      case 'player_name_change': return 'تغيير اسم اللاعب';
+      case 'pubg_id_change': return 'تغيير PUBG ID';
+      case 'profile_change': return 'تغيير الاسم والـ ID';
+      default: return 'طلب غير معروف';
+    }
+  }
+
+  Future<void> review(Map<String, dynamic> row, bool approve) async {
+    try {
+      await Supabase.instance.client.rpc('admin_review_billing_order', params: {
+        'p_order_id': row['id'],
+        'p_approve': approve,
+      });
+      if (!mounted) return;
+      setState(() { orders = load(); });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(approve ? 'تمت الموافقة على الطلب' : 'تم رفض الطلب')));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('تعذرت مراجعة الطلب. تأكد من تطبيق SQL وصلاحية الأدمن.')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
+    future: orders,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) return const Center(
+        child: Text('تعذر تحميل الطلبات. طبّق تحديث قاعدة البيانات أولاً.'));
+      if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+      final rows = snapshot.data!;
+      if (rows.isEmpty) return const Center(child: Text('لا توجد طلبات حالياً'));
+      return ListView(padding: const EdgeInsets.all(12), children: [
+        Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+          onPressed: () => setState(() { orders = load(); }),
+          icon: const Icon(Icons.refresh), label: const Text('تحديث الطلبات'))),
+        ...rows.map((row) {
+          final status = (row['status'] ?? 'pending').toString();
+          final requestedName = (row['requested_player_name'] ?? '').toString();
+          final requestedId = (row['requested_pubg_id'] ?? '').toString();
+          final details = <String>[
+            if (requestedName.isNotEmpty) 'الاسم الجديد: $requestedName',
+            if (requestedId.isNotEmpty) 'PUBG ID الجديد: $requestedId',
+            'المبلغ: ${row['amount_iqd']} د.ع',
+            'الحالة: $status',
+          ].join('\\n');
+          return Card(color: adminPanel, child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(productLabel(row), style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text(details),
+              ),
+              if (status == 'pending') Row(children: [
+                Expanded(child: OutlinedButton.icon(
+                  onPressed: () => review(row, false),
+                  icon: const Icon(Icons.close, color: Colors.redAccent),
+                  label: const Text('رفض'))),
+                const SizedBox(width: 8),
+                Expanded(child: ElevatedButton.icon(
+                  onPressed: () => review(row, true),
+                  icon: const Icon(Icons.check),
+                  label: const Text('موافقة'))),
+              ]),
+            ]),
+          ));
+        }),
+      ]);
+    });
 }
