@@ -77,7 +77,7 @@ jobs:
                   raise SystemExit('Android application tag not found')
               end = s.find('>', pos)
               meta = '\n        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="' + app_id + '" />'
-              s = s[:end] + meta + s[end:]
+              s = s[:end + 1] + meta + s[end + 1:]
               p.write_text(s)
           print('Google test app ID configured')
           PY
