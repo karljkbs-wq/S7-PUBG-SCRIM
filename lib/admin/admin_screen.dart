@@ -16,7 +16,7 @@ class _AdminScreenState extends State<AdminScreen> {
   int section = 0;
   @override
   Widget build(BuildContext context) {
-    final pages = [const AdminTournaments(), const AdminRegistrations(), const AdminResults(), const TdmMatchesPage(), const AdminContentPage(), const AdminBillingOrders()];
+    final pages = [const AdminTournaments(), const AdminRegistrations(), const AdminResults(), const TdmMatchesPage(), const AdminContentPage(), const AdminBillingOrders(), const AdminPlusManagement()];
     return Scaffold(
       backgroundColor: adminBg,
       appBar: AppBar(title: const Text('S7 SCRIM M7MD ADMIN'), backgroundColor: adminPanel),
@@ -31,6 +31,7 @@ class _AdminScreenState extends State<AdminScreen> {
           NavigationDestination(icon: Icon(Icons.sports_esports), label: 'مواجهات TDM'),
           NavigationDestination(icon: Icon(Icons.campaign), label: 'المحتوى والدعم'),
           NavigationDestination(icon: Icon(Icons.receipt_long), label: 'طلبات الدفع'),
+          NavigationDestination(icon: Icon(Icons.workspace_premium), label: 'إدارة PLUS'),
         ]),
     );
   }
@@ -389,4 +390,66 @@ class _AdminBillingOrdersState extends State<AdminBillingOrders> {
         }),
       ]);
     });
+}
+
+class AdminPlusManagement extends StatefulWidget {
+  const AdminPlusManagement({super.key});
+  @override
+  State<AdminPlusManagement> createState() => _AdminPlusManagementState();
+}
+
+class _AdminPlusManagementState extends State<AdminPlusManagement> {
+  late Future<List<Map<String, dynamic>>> activePlus = load();
+  Future<List<Map<String, dynamic>>> load() async {
+    return await Supabase.instance.client.from('profiles')
+      .select('user_id,player_name,pubg_id,plus_until')
+      .gt('plus_until', DateTime.now().toUtc().toIso8601String())
+      .order('plus_until', ascending: true).limit(300);
+  }
+  Future<void> cancel(Map<String, dynamic> row) async {
+    final userId = row['user_id']?.toString();
+    if (userId == null || userId.isEmpty) return;
+    final confirmed = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('إلغاء اشتراك PLUS'),
+      content: Text('تريد تلغي PLUS عن ' + (row['player_name'] ?? 'هذا اللاعب').toString() + '؟'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('رجوع')),
+        FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.red),
+          onPressed: () => Navigator.pop(ctx, true), child: const Text('إلغاء الاشتراك')),
+      ],
+    ));
+    if (confirmed != true) return;
+    try {
+      await Supabase.instance.client.rpc('admin_cancel_plus', params: {'p_user_id': userId});
+      if (!mounted) return;
+      setState(() { activePlus = load(); });
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إلغاء PLUS عن الحساب')));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر الإلغاء. تأكد من تطبيق تحديث SQL وصلاحية الأدمن.')));
+    }
+  }
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
+    future: activePlus,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) return const Center(child: Text('تعذر تحميل اشتراكات PLUS'));
+      if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+      final rows = snapshot.data!;
+      return ListView(padding: const EdgeInsets.all(12), children: [
+        Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+          onPressed: () => setState(() { activePlus = load(); }),
+          icon: const Icon(Icons.refresh), label: const Text('تحديث'))),
+        if (rows.isEmpty) const Padding(padding: EdgeInsets.all(20),
+          child: Center(child: Text('ماكو اشتراكات PLUS فعّالة حالياً'))),
+        ...rows.map((row) => Card(color: adminPanel, child: ListTile(
+          title: Text((row['player_name'] ?? 'لاعب').toString()),
+          subtitle: Text('PUBG ID: ' + (row['pubg_id'] ?? '-').toString() + '\nينتهي: ' + row['plus_until'].toString()),
+          trailing: IconButton(tooltip: 'إلغاء PLUS',
+            icon: const Icon(Icons.cancel_outlined, color: Colors.redAccent),
+            onPressed: () => cancel(row)),
+        ))),
+      ]);
+    },
+  );
 }
