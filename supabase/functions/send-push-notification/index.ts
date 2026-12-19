@@ -39,10 +39,12 @@ Deno.serve(async (req) => {
     if (!authHeader) return new Response("Unauthorized", { status: 401, headers: corsHeaders });
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+    // Use a dedicated secret containing the project's DEFAULT publishable key.
+    const publishableKey = Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+    if (!publishableKey) throw new Error("SUPABASE_PUBLISHABLE_KEY secret is missing");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const adminClient = createClient(supabaseUrl, serviceKey);
-    const userClient = createClient(supabaseUrl, anonKey, {
+    const userClient = createClient(supabaseUrl, publishableKey, {
       global: { headers: { Authorization: authHeader } },
     });
 
