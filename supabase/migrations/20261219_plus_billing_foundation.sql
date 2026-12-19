@@ -65,11 +65,25 @@ begin
   if v_order.status <> 'pending' then raise exception 'Order already reviewed'; end if;
 
   if p_approve then
+    -- Ensure a profile row exists before applying identity changes. This is
+    -- safe for existing accounts because the conflict path never overwrites data.
+    if v_order.product_key in ('player_name_change','pubg_id_change','profile_change') then
+      insert into public.profiles(user_id)
+      values(v_order.user_id)
+      on conflict(user_id) do nothing;
+    end if;
+
     if v_order.product_key in ('player_name_change','profile_change') then
+      if nullif(trim(v_order.requested_player_name),'') is null then
+        raise exception 'Requested player name is empty';
+      end if;
       update public.profiles set player_name=trim(v_order.requested_player_name),updated_at=now()
       where user_id=v_order.user_id;
     end if;
     if v_order.product_key in ('pubg_id_change','profile_change') then
+      if nullif(trim(v_order.requested_pubg_id),'') is null then
+        raise exception 'Requested PUBG ID is empty';
+      end if;
       update public.profiles set pubg_id=trim(v_order.requested_pubg_id),updated_at=now()
       where user_id=v_order.user_id;
     end if;
