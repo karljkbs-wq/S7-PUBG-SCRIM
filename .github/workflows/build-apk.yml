@@ -28,6 +28,11 @@ jobs:
           test -f android/app/src/main/AndroidManifest.xml
           test -f android/app/src/main/kotlin/com/example/s7_pubg_scrim/MainActivity.kt
           grep -q 'FlutterActivity' android/app/src/main/kotlin/com/example/s7_pubg_scrim/MainActivity.kt
+      - name: Verify Flutter embedding metadata
+        run: |
+          grep -q 'android:name="flutterEmbedding"' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:value="2"' android/app/src/main/AndroidManifest.xml
+          echo "Flutter Android V2 metadata is present"
       - name: Check Android manifest for removed V1 classes
         run: |
           echo "Generated MainActivity:"
@@ -57,8 +62,17 @@ jobs:
           item.set(ns + 'name', key)
           item.set(ns + 'value', 'ca-app-pub-6972726816128035~5340161708')
           app.insert(0, item)
+          embedding = 'flutterEmbedding'
+          for item in list(app.findall('meta-data')):
+              if item.get(ns + 'name') == embedding:
+                  app.remove(item)
+          item = ET.Element('meta-data')
+          item.set(ns + 'name', embedding)
+          item.set(ns + 'value', '2')
+          app.append(item)
           tree.write(p, encoding='utf-8', xml_declaration=True)
-          print('AdMob App ID configured')
+          print('AdMob App ID and Flutter Android V2 embedding configured')
+          PY
           PY
       - name: Configure Firebase for player app
         run: |
