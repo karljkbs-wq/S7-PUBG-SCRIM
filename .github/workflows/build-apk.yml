@@ -44,7 +44,7 @@ jobs:
           fi
       - name: Configure Google Mobile Ads app ID
         run: |
-          python3 -c "import xml.etree.ElementTree as ET; p='android/app/src/main/AndroidManifest.xml'; t=ET.parse(p); r=t.getroot(); ns='{http://schemas.android.com/apk/res/android}'; a=r.find('application'); [a.remove(x) for x in list(a.findall('meta-data')) if x.get(ns+'name') in ('com.google.android.gms.ads.APPLICATION_ID','flutterEmbedding')]; m=ET.SubElement(a,'meta-data'); m.set(ns+'name','com.google.android.gms.ads.APPLICATION_ID'); m.set(ns+'value','ca-app-pub-6972726816128035~5340161708'); v=ET.SubElement(a,'meta-data'); v.set(ns+'name','flutterEmbedding'); v.set(ns+'value','2'); t.write(p,encoding='utf-8',xml_declaration=True); print('AdMob App ID and Flutter Android V2 embedding configured')"
+          python3 -c "import xml.etree.ElementTree as ET; ET.register_namespace('android','http://schemas.android.com/apk/res/android'); p='android/app/src/main/AndroidManifest.xml'; t=ET.parse(p); r=t.getroot(); ns='{http://schemas.android.com/apk/res/android}'; a=r.find('application'); [a.remove(x) for x in list(a.findall('meta-data')) if x.get(ns+'name') in ('com.google.android.gms.ads.APPLICATION_ID','flutterEmbedding')]; m=ET.SubElement(a,'meta-data'); m.set(ns+'name','com.google.android.gms.ads.APPLICATION_ID'); m.set(ns+'value','ca-app-pub-6972726816128035~5340161708'); v=ET.SubElement(a,'meta-data'); v.set(ns+'name','flutterEmbedding'); v.set(ns+'value','2'); t.write(p,encoding='utf-8',xml_declaration=True); print('AdMob App ID and Flutter Android V2 embedding configured')"
       - name: Configure Firebase for player app
         run: |
           mkdir -p android/app
