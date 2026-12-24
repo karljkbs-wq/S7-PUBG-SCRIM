@@ -73,7 +73,6 @@ jobs:
           tree.write(p, encoding='utf-8', xml_declaration=True)
           print('AdMob App ID and Flutter Android V2 embedding configured')
           PY
-          PY
       - name: Configure Firebase for player app
         run: |
           mkdir -p android/app
