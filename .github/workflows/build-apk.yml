@@ -61,13 +61,13 @@ jobs:
               if pos < 0:
                   raise SystemExit('Gradle plugins block not found')
               end = s.find('}', pos)
-              s = s[:end] + '\\n' + plugin + '\\n' + s[end:]
+              s = s[:end] + '\n' + plugin + '\n' + s[end:]
               settings.write_text(s)
           app = Path('android/app/build.gradle.kts')
           if not app.exists():
               raise SystemExit('Expected app Gradle file was not generated')
           s = app.read_text()
-          conditional = '\\nif (project.findProperty("enableFirebase") == "true") {\\n    apply(plugin = "com.google.gms.google-services")\\n}\\n'
+          conditional = '\nif (project.findProperty("enableFirebase") == "true") {\n    apply(plugin = "com.google.gms.google-services")\n}\n'
           if 'enableFirebase' not in s:
               app.write_text(s + conditional)
           PY
@@ -85,7 +85,7 @@ jobs:
           for permission in permissions:
               tag = f'<uses-permission android:name="{permission}" />'
               if permission not in s:
-                  s = s.replace('<application', f'    {tag}\\n    <application', 1)
+                  s = s.replace('<application', f'    {tag}\n    <application', 1)
           p.write_text(s)
           print(s)
           PY
