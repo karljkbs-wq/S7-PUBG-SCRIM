@@ -20,11 +20,12 @@ jobs:
         with:
           channel: stable
       - name: Create Android project
-        run: flutter create . --platforms=android --org com.example --project-name s7_pubg_scrim --overwrite
+        run: flutter create . --platforms=android --org com.example --project-name s7_pubg_scrim
       - name: Verify Android V2 embedding
         run: |
-          grep -q 'flutterEmbedding.*2' android/app/src/main/AndroidManifest.xml
+          test -f android/app/src/main/AndroidManifest.xml
           test -f android/app/src/main/kotlin/com/example/s7_pubg_scrim/MainActivity.kt
+          grep -q 'FlutterActivity' android/app/src/main/kotlin/com/example/s7_pubg_scrim/MainActivity.kt
       - name: Configure Google Mobile Ads app ID
         run: |
           python3 - <<'PY'
