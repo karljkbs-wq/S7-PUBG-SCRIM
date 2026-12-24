@@ -19,13 +19,24 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - name: Create Android project
-        run: flutter create . --platforms=android --org com.example --project-name s7_pubg_scrim
+      - name: Recreate clean Android V2 project
+        run: |
+          rm -rf android
+          flutter create . --platforms=android --org com.example --project-name s7_pubg_scrim
       - name: Verify Android V2 embedding
         run: |
           test -f android/app/src/main/AndroidManifest.xml
           test -f android/app/src/main/kotlin/com/example/s7_pubg_scrim/MainActivity.kt
           grep -q 'FlutterActivity' android/app/src/main/kotlin/com/example/s7_pubg_scrim/MainActivity.kt
+      - name: Check Android manifest for removed V1 classes
+        run: |
+          echo "Generated MainActivity:"
+          cat android/app/src/main/kotlin/com/example/s7_pubg_scrim/MainActivity.kt
+          echo "Checking Android manifest for legacy embedding references:"
+          if grep -n -E 'io\\.flutter\\.app\\.(FlutterApplication|FlutterActivity|FlutterFragmentActivity)' android/app/src/main/AndroidManifest.xml; then
+            echo "Legacy V1 class reference found in generated manifest"
+            exit 1
+          fi
       - name: Configure Google Mobile Ads app ID
         run: |
           python3 - <<'PY'
