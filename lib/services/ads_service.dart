@@ -11,7 +11,6 @@ class S7Ads {
   static const String _interstitialId = 'ca-app-pub-6972726816128035/3705672523';
   static const String _rewardedId = 'ca-app-pub-6972726816128035/4896987779';
 
-  static const String _testAppOpenId = 'ca-app-pub-3940256099942544/を?';
   static const String _testInterstitialId = 'ca-app-pub-3940256099942544/1033173712';
   static const String _testRewardedId = 'ca-app-pub-3940256099942544/5224354917';
 
