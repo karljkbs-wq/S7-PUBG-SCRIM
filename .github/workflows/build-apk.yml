@@ -19,6 +19,29 @@ jobs:
           channel: stable
       - name: Create Android project
         run: flutter create . --platforms=android
+      - name: Configure Google Mobile Ads app ID
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          p = Path('android/app/src/main/AndroidManifest.xml')
+          tree = ET.parse(p)
+          root = tree.getroot()
+          ns = '{http://schemas.android.com/apk/res/android}'
+          app = root.find('application')
+          if app is None:
+              raise SystemExit('Android application element not found')
+          key = 'com.google.android.gms.ads.APPLICATION_ID'
+          for item in list(app.findall('meta-data')):
+              if item.get(ns + 'name') == key:
+                  app.remove(item)
+          item = ET.Element('meta-data')
+          item.set(ns + 'name', key)
+          item.set(ns + 'value', 'ca-app-pub-6972726816128035~5340161708')
+          app.insert(0, item)
+          tree.write(p, encoding='utf-8', xml_declaration=True)
+          print('AdMob App ID configured')
+          PY
       - name: Configure Firebase for player app
         run: |
           mkdir -p android/app
