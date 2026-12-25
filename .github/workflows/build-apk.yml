@@ -145,6 +145,28 @@ jobs:
           test -f lib/admin/admin_content_page.dart
       - name: Install dependencies
         run: flutter pub get
+      - name: Diagnose WorkManager and Room dependency versions
+        shell: bash
+        run: |
+          set +e
+          echo "=== Flutter dependency versions ==="
+          flutter pub deps --style=compact
+          echo "=== Android release runtime dependency tree ==="
+          cd android
+          ./gradlew :app:dependencies --configuration releaseRuntimeClasspath
+          echo "=== WorkManager dependency selection ==="
+          ./gradlew :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency androidx.work:work-runtime
+          echo "=== Room runtime dependency selection ==="
+          ./gradlew :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency androidx.room:room-runtime
+          echo "=== SQLite dependency selection ==="
+          ./gradlew :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency androidx.sqlite:sqlite
+          echo "=== AndroidX Startup dependency selection ==="
+          ./gradlew :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency androidx.startup:startup-runtime
+          echo "=== Generated Android Gradle files ==="
+          sed -n '1,240p' settings.gradle.kts
+          sed -n '1,260p' app/build.gradle.kts
+          echo "=== Diagnostic commands finished (build continues) ==="
+          exit 0
       - name: Format Dart sources
         run: dart format lib
       - name: Report legacy Android plugin markers
