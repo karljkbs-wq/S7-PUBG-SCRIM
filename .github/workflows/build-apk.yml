@@ -66,6 +66,21 @@ jobs:
           if 'apply(plugin = "com.google.gms.google-services")' not in s:
               app.write_text(s + firebase_plugin)
           PY
+      - name: Align AndroidX WorkManager with current AndroidX dependencies
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/build.gradle.kts')
+          s = p.read_text()
+          block = '''
+          configurations.configureEach {
+              resolutionStrategy.force("androidx.work:work-runtime:2.12.0")
+          }
+          '''
+          if 'androidx.work:work-runtime:2.12.0' not in s:
+              p.write_text(s + '\n' + block)
+          print('Pinned androidx.work:work-runtime to 2.12.0')
+          PY
       - name: Ensure Android network permissions
         run: |
           python3 - <<'PY'
