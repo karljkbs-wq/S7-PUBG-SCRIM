@@ -110,8 +110,14 @@ jobs:
           from pathlib import Path
           p = Path('android/app/build.gradle.kts')
           s = p.read_text()
-          s = s.replace('\\napply(plugin = "com.google.gms.google-services")\\n', '\\n')
-          p.write_text(s)
+          lines = [
+              line for line in p.read_text().splitlines()
+              if 'com.google.gms.google-services' not in line
+          ]
+          p.write_text('\n'.join(lines) + '\n')
+          if 'com.google.gms.google-services' in p.read_text():
+              raise SystemExit('Firebase plugin is still enabled for admin build')
+          print('Firebase plugin disabled for standalone admin build')
           PY
       - name: Set separate admin package id
         shell: bash
