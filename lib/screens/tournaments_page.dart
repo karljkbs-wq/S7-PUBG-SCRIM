@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../services/ads_service.dart';
 
 class TournamentsPage extends StatefulWidget {
   const TournamentsPage({super.key});
@@ -272,6 +273,10 @@ Future<void> _register(BuildContext context, Map<String,dynamic> tournament) asy
   ));
   if (ok != true) { name.dispose(); pubg.dispose(); return; }
   try {
+    // Show an interstitial before registration when one has loaded.
+    // Registration is never blocked if AdMob has no ad available.
+    await S7Ads.showInterstitialIfReady();
+    if (!context.mounted) return;
     await client.from('tournament_registrations').insert({
       'tournament_id': tournament['id'],
       'user_id': user.id,
