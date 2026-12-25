@@ -21,9 +21,9 @@ class S7Ads {
   static RewardedAd? _rewardedAd;
   static bool _appOpenShown = false;
 
-  static String get appOpenId => kDebugMode ? _testAppOpenId : _appOpenId;
-  static String get interstitialId => kDebugMode ? _testInterstitialId : _interstitialId;
-  static String get rewardedId => kDebugMode ? _testRewardedId : _rewardedId;
+  static String get appOpenId => _testAppOpenId; // Temporary release diagnostic
+  static String get interstitialId => _testInterstitialId; // Temporary release diagnostic
+  static String get rewardedId => _testRewardedId; // Temporary release diagnostic
 
   static Future<void> initialize() async {
     if (_initialized) return;
