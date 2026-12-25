@@ -41,9 +41,9 @@ jobs:
           if not app.exists():
               raise SystemExit('Expected app Gradle file was not generated')
           s = app.read_text()
-          conditional = '\nif (project.findProperty("enableFirebase") == "true") {\n    apply(plugin = "com.google.gms.google-services")\n}\n'
-          if 'enableFirebase' not in s:
-              app.write_text(s + conditional)
+          firebase_plugin = '\napply(plugin = "com.google.gms.google-services")\n'
+          if 'apply(plugin = "com.google.gms.google-services")' not in s:
+              app.write_text(s + firebase_plugin)
           PY
       - name: Ensure Android network permissions
         run: |
@@ -104,6 +104,15 @@ jobs:
         run: flutter build apk --release
       - name: Preserve player APK
         run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/S7-SCRIM-PLAYER.apk
+      - name: Disable player Firebase plugin for standalone admin app
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/build.gradle.kts')
+          s = p.read_text()
+          s = s.replace('\\napply(plugin = "com.google.gms.google-services")\\n', '\\n')
+          p.write_text(s)
+          PY
       - name: Set separate admin package id
         shell: bash
         run: |
