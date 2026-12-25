@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
 
 concurrency:
   group: s7-scrim-release-${{ github.ref }}
@@ -17,8 +19,32 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - name: Create Android project
-        run: flutter create . --platforms=android
+      - name: Recreate clean Android V2 project
+        run: |
+          rm -rf android
+          flutter create . --platforms=android --org com.example --project-name s7_pubg_scrim
+      - name: Verify Android V2 embedding
+        run: |
+          test -f android/app/src/main/AndroidManifest.xml
+          test -f android/app/src/main/kotlin/com/example/s7_pubg_scrim/MainActivity.kt
+          grep -q 'FlutterActivity' android/app/src/main/kotlin/com/example/s7_pubg_scrim/MainActivity.kt
+      - name: Verify Flutter embedding metadata
+        run: |
+          grep -q 'android:name="flutterEmbedding"' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:value="2"' android/app/src/main/AndroidManifest.xml
+          echo "Flutter Android V2 metadata is present"
+      - name: Check Android manifest for removed V1 classes
+        run: |
+          echo "Generated MainActivity:"
+          cat android/app/src/main/kotlin/com/example/s7_pubg_scrim/MainActivity.kt
+          echo "Checking Android manifest for legacy embedding references:"
+          if grep -n -E 'io\\.flutter\\.app\\.(FlutterApplication|FlutterActivity|FlutterFragmentActivity)' android/app/src/main/AndroidManifest.xml; then
+            echo "Legacy V1 class reference found in generated manifest"
+            exit 1
+          fi
+      - name: Configure Google Mobile Ads app ID
+        run: |
+          python3 -c "import xml.etree.ElementTree as ET; ET.register_namespace('android','http://schemas.android.com/apk/res/android'); p='android/app/src/main/AndroidManifest.xml'; t=ET.parse(p); r=t.getroot(); ns='{http://schemas.android.com/apk/res/android}'; a=r.find('application'); [a.remove(x) for x in list(a.findall('meta-data')) if x.get(ns+'name') in ('com.google.android.gms.ads.APPLICATION_ID','flutterEmbedding')]; m=ET.SubElement(a,'meta-data'); m.set(ns+'name','com.google.android.gms.ads.APPLICATION_ID'); m.set(ns+'value','ca-app-pub-6972726816128035~5340161708'); v=ET.SubElement(a,'meta-data'); v.set(ns+'name','flutterEmbedding'); v.set(ns+'value','2'); t.write(p,encoding='utf-8',xml_declaration=True); print('AdMob App ID and Flutter Android V2 embedding configured')"
       - name: Configure Firebase for player app
         run: |
           mkdir -p android/app
@@ -87,6 +113,27 @@ jobs:
               p.write_text(s)
           print('OAuth callback deep link configured')
           PY
+      - name: Final Android embedding diagnostic
+        run: |
+          echo "Manifest used by Flutter:"
+          cat android/app/src/main/AndroidManifest.xml
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          root = ET.parse(p).getroot()
+          android = "{http://schemas.android.com/apk/res/android}"
+          app = root.find("application")
+          if app is None:
+              raise SystemExit("No application element")
+          if app.get(android + "name") == "io.flutter.app.FlutterApplication":
+              raise SystemExit("Legacy FlutterApplication detected")
+          versions = [e.get(android + "value") for e in root.iter("meta-data") if e.get(android + "name") == "flutterEmbedding"]
+          print("flutterEmbedding values:", versions)
+          if "2" not in versions:
+              raise SystemExit("Flutter V2 metadata missing from final manifest")
+          print("Final manifest passes Flutter V2 structural check")
+          PY
       - name: Verify Flutter source files
         run: |
           test -f lib/main.dart
@@ -98,10 +145,37 @@ jobs:
           test -f lib/admin/admin_content_page.dart
       - name: Install dependencies
         run: flutter pub get
+      - name: Diagnose WorkManager and Room dependency versions
+        shell: bash
+        run: |
+          set +e
+          echo "=== Flutter dependency versions ==="
+          flutter pub deps --style=compact
+          echo "=== Android release runtime dependency tree ==="
+          cd android
+          ./gradlew :app:dependencies --configuration releaseRuntimeClasspath
+          echo "=== WorkManager dependency selection ==="
+          ./gradlew :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency androidx.work:work-runtime
+          echo "=== Room runtime dependency selection ==="
+          ./gradlew :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency androidx.room:room-runtime
+          echo "=== SQLite dependency selection ==="
+          ./gradlew :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency androidx.sqlite:sqlite
+          echo "=== AndroidX Startup dependency selection ==="
+          ./gradlew :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency androidx.startup:startup-runtime
+          echo "=== Generated Android Gradle files ==="
+          sed -n '1,240p' settings.gradle.kts
+          sed -n '1,260p' app/build.gradle.kts
+          echo "=== Diagnostic commands finished (build continues) ==="
+          exit 0
       - name: Format Dart sources
         run: dart format lib
+      - name: Report legacy Android plugin markers
+        if: always()
+        run: |
+          echo "Scanning resolved Android plugin sources for removed embedding APIs..."
+          grep -R -n -E 'io\\.flutter\\.app|PluginRegistry\\.Registrar|registerWith\\(' "$HOME/.pub-cache/hosted/pub.dev" --include='*.java' --include='*.kt' 2>/dev/null | head -n 120 || true
       - name: Build player APK
-        run: flutter build apk --release
+        run: flutter build apk --release --verbose
       - name: Preserve player APK
         run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/S7-SCRIM-PLAYER.apk
       - name: Set separate admin package id
@@ -119,7 +193,7 @@ jobs:
           sed -i 's/applicationId[[:space:]]*=[[:space:]]*"com.example.s7_pubg_scrim"/applicationId = "com.example.s7_pubg_scrim.admin"/' "$GRADLE_FILE"
           grep 'applicationId' "$GRADLE_FILE"
       - name: Build admin APK
-        run: flutter build apk --release -t lib/admin_main.dart
+        run: flutter build apk --release -t lib/admin_main.dart --verbose
       - name: Preserve admin APK
         run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/S7-SCRIM-ADMIN.apk
       - name: Upload Android APKs

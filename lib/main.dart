@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'services/push_notifications.dart';
+import 'services/ads_service.dart';
 import 'admin/admin_screen.dart';
 import 'admin/admin_login_screen.dart';
 import 'screens/tournaments_page.dart';
@@ -19,6 +20,12 @@ const panel = Color(0xFF1B1230);
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(url: supabaseUrl, anonKey: supabaseKey);
+  try {
+    await S7Ads.initialize();
+  } catch (error, stackTrace) {
+    debugPrint('AdMob initialization failed: $error');
+    debugPrintStack(stackTrace: stackTrace);
+  }
   try {
     await S7PushNotifications.initialize();
   } catch (error, stackTrace) {
